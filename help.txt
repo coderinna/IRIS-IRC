@@ -1,0 +1,25 @@
+- Node käyntii.
+- pkill -9 node (tapa node)
+- Avaa toinen terminaali ja yhdistä:
+
+ENSIN:
+- irssi
+- sudo apt install irssi (jos puuttuuu irssi)
+
+KUN IRSSI OK:
+- /server connect 127.0.0.1 6667
+- /quit lopeta irssi näkymä
+
+/ping testi
+/join #test
+/msg #test Hei Iris
+
+Pitäisi näkyä:
+:Nina!user@localhost NICK :Iris
+
+4. Kokeile myös virhettä
+Avaa tarvittaessa kolmas client ja yritä käyttää samaa nickiä:
+NICK Iris
+Toisen pitäisi saada:
+433
+Nickname is already in use
