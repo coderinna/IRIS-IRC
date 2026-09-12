@@ -244,3 +244,14 @@ Core
 ```
 
 ```
+
+## Cute Girl Tuning™
+
+IRIS IRC is engineered with an important additional subsystem:
+
+**Cute Girl Tuning.**
+
+It provides absolutely no measurable improvement to protocol throughput,
+latency, memory usage, or network synchronization.
+
+It does, however, significantly improve the vibes.
