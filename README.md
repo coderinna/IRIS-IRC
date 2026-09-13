@@ -1,5 +1,9 @@
 # IRIS IRC
 
+<p align="center">
+  <img src="./images/irish-irc-logo.png" width="300">
+</p>
+
 
 **A modern IRC server built from the ground up.**
 
@@ -143,7 +147,7 @@ new **IRISH server-to-server protocol**.
                          └───────────────────────────────────────────────┘
 
 
-                              PERSISTENCE / INFRASTRUCTURE
+                              PERSISTENCE / INFRASTRUCTURE (tulevaisuuden jatko hifistelyt)
                                          │
               ┌──────────────────────────┼──────────────────────────┐
               │                          │                          │
