@@ -2,7 +2,7 @@
 
 <p align="center">
 
-  <img src="./images/irish-irc-logo.png" width="300">
+  <img src="./images/IRIS-irc-logo.png" width="300">
 
 </p>
 
@@ -14,7 +14,7 @@
 
 IRIS IRC is an independent IRC server written in **Node.js**.
 
-It combines the simplicity and interoperability of classic IRC with a modern, layered server architecture and a purpose-built server-to-server protocol called **IRISH**.
+It combines the simplicity and interoperability of classic IRC with a modern, layered server architecture and a purpose-built server-to-server protocol called **IRIS**.
 
 The project is built from the ground up rather than being a wrapper, fork, or frontend around an existing IRC daemon.
 
@@ -24,7 +24,7 @@ The project is built from the ground up rather than being a wrapper, fork, or fr
 
 IRIS IRC on itsenäisesti rakennettu **Node.js-pohjainen IRC-palvelin**.
 
-Se yhdistää perinteisen IRC:n yksinkertaisuuden ja yhteensopivuuden moderniin, kerrokselliseen palvelinarkkitehtuuriin sekä projektia varten suunniteltuun palvelinten väliseen **IRISH-protokollaan**.
+Se yhdistää perinteisen IRC:n yksinkertaisuuden ja yhteensopivuuden moderniin, kerrokselliseen palvelinarkkitehtuuriin sekä projektia varten suunniteltuun palvelinten väliseen **IRIS-protokollaan**.
 
 Palvelin rakennetaan alusta lähtien itse. IRIS ei ole olemassa olevan IRC-palvelimen wrapperi, forkki tai käyttöliittymä.
 
@@ -56,13 +56,13 @@ Samalla sisäinen arkkitehtuuri on suunniteltu niin, että palvelinta voidaan ke
 
 IRIS IRC is built as a layered, event-driven IRC server.
 
-The architecture separates the traditional **IRC client protocol** from the **IRISH server-to-server protocol**.
+The architecture separates the traditional **IRC client protocol** from the **IRIS server-to-server protocol**.
 
 The **Core owns server state**.
 
 The **Event Bus connects state changes to services, observability and server-to-server communication**.
 
-The **IRISH S2S layer handles communication between IRIS servers without coupling the Core directly to the network transport**.
+The **IRIS S2S layer handles communication between IRIS servers without coupling the Core directly to the network transport**.
 
 ```text
                                       IRC CLIENTS
@@ -116,7 +116,7 @@ The **IRISH S2S layer handles communication between IRIS servers without couplin
 │                 │                 │                 │                        │
 │                 ▼                 ▼                 ▼                        │
 │          ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐    │
-│          │   SERVICES   │  │ OBSERVABILITY│  │       IRISH S2S          │    │
+│          │   SERVICES   │  │ OBSERVABILITY│  │       IRIS S2S          │    │
 │          │              │  │              │  │                          │    │
 │          │ NickServ     │  │ Logging      │  │ Link Manager             │    │
 │          │ ChanServ     │  │ Metrics      │  │ S2S Connections          │    │
@@ -128,7 +128,7 @@ The **IRISH S2S layer handles communication between IRIS servers without couplin
 │                                              └──────────────┬───────────┘    │
 └────────────────────────────────────────────────────────────┼─────────────────┘
                                                              │
-                                                             │ IRISH
+                                                             │ IRIS
                                                              │ Protocol
                                                              ▼
                               ┌───────────────────────────────────────────────┐
@@ -136,10 +136,10 @@ The **IRISH S2S layer handles communication between IRIS servers without couplin
                               │                                               │
                               │       ┌────────────┐      ┌────────────┐      │
                               │       │  IRIS IRC  │◄────►│  IRIS IRC  │      │
-                              │       │  SERVER A  │ IRISH│  SERVER B  │      │
+                              │       │  SERVER A  │ IRIS│  SERVER B  │      │
                               │       └──────┬─────┘      └──────┬─────┘      │
                               │              │                    │           │
-                              │              │       IRISH        │           │
+                              │              │       IRIS        │           │
                               │              └──────────┬─────────┘           │
                               │                         ▼                     │
                               │                  ┌────────────┐               │
@@ -169,13 +169,13 @@ The **IRISH S2S layer handles communication between IRIS servers without couplin
 
 IRIS IRC on kerroksellinen ja tapahtumapohjainen IRC-palvelin.
 
-Arkkitehtuuri erottaa perinteisen **IRC-client-protokollan** ja **IRISH-palvelinten välisen protokollan** toisistaan.
+Arkkitehtuuri erottaa perinteisen **IRC-client-protokollan** ja **IRIS-palvelinten välisen protokollan** toisistaan.
 
 **Core omistaa palvelimen tilan.**
 
 **Event Bus välittää tilamuutokset palveluille, observability-järjestelmille ja S2S-kerrokselle.**
 
-**IRISH S2S -kerros vastaa IRIS-palvelinten välisestä kommunikaatiosta ilman, että Core sidotaan suoraan verkkotransporttiin.**
+**IRIS S2S -kerros vastaa IRIS-palvelinten välisestä kommunikaatiosta ilman, että Core sidotaan suoraan verkkotransporttiin.**
 
 
 # 4. Future Work
