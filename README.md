@@ -8,7 +8,7 @@
 
 <p align="center">
 
-**IRC server**
+# 1. IRC server
 
 </p>
 
@@ -20,7 +20,7 @@ The project is built from the ground up rather than being a wrapper, fork, or fr
 
 ---
 
-## 🇫🇮 Suomeksi - IRC serveri
+## 1. 🇫🇮 IRC serveri
 
 IRIS IRC on itsenäisesti rakennettu **Node.js-pohjainen IRC-palvelin**.
 
@@ -30,7 +30,7 @@ Palvelin rakennetaan alusta lähtien itse. IRIS ei ole olemassa olevan IRC-palve
 
 ---
 
-# What is IRIS IRC?
+# 2. What is IRIS IRC?
 
 IRIS IRC is a self-built IRC server.
 
@@ -42,7 +42,7 @@ At the same time, the internal architecture is designed to allow the server to e
 
 ---
 
-## 🇫🇮 Suomeksi - Mikä on IRIS IRC?
+## 2. 🇫🇮 Mikä on IRIS IRC?
 
 IRIS IRC on itse rakennettu IRC-palvelin.
 
@@ -52,7 +52,7 @@ Perinteinen IRC säilyy käyttäjille näkyvänä protokollana, joten olemassa o
 
 Samalla sisäinen arkkitehtuuri on suunniteltu niin, että palvelinta voidaan kehittää pidemmälle kuin perinteinen IRC-palvelinten linkitys mahdollistaa.
 
-# Architecture
+# 3. Architecture
 
 IRIS IRC is built as a layered, event-driven IRC server.
 
@@ -165,7 +165,7 @@ The **IRISH S2S layer handles communication between IRIS servers without couplin
 
 ---
 
-## 🇫🇮 Suomeksi - Arkkitehtuuri
+## 3. 🇫🇮 Arkkitehtuuri
 
 IRIS IRC on kerroksellinen ja tapahtumapohjainen IRC-palvelin.
 
@@ -178,7 +178,7 @@ Arkkitehtuuri erottaa perinteisen **IRC-client-protokollan** ja **IRISH-palvelin
 **IRISH S2S -kerros vastaa IRIS-palvelinten välisestä kommunikaatiosta ilman, että Core sidotaan suoraan verkkotransporttiin.**
 
 
-# Future Work
+# 4. Future Work
 
 IRIS is designed with future expansion in mind.
 
@@ -186,7 +186,7 @@ IRIS is designed with future expansion in mind.
 * E2E/encrypted server-to-server traffic
 
 
-# 🇫🇮 Suomeksi - Tulevaisuudessa
+## 4. 🇫🇮 Tulevaisuudessa
 
 IRIS on suunniteltu niin, että sitä voidaan laajentaa tulevaisuudessa.
 
@@ -197,7 +197,7 @@ Mahdollisia tulevia alueita ovat:
 
 ---
 
-# 🌸 Cute Girl Tuning™ 💜
+# 5. 🌸 Cute Girl Tuning™ 💜
 
 IRIS IRC is engineered with one additional subsystem:
 
@@ -218,7 +218,7 @@ It does, however, significantly improve the vibes.
 
 ---
 
-## 🇫🇮 Suomeksi - 💗 Söpö tytön tuunaus
+## 5. 🇫🇮 💗 Söpö tytön tuunaus
 
 IRIS IRC sisältää myös yhden ylimääräisen järjestelmän:
 
@@ -240,7 +240,7 @@ Mutta se parantaa huomattavasti vibaa.
 
 ---
 
-# License
+# 6. License
 
 IRIS IRC is an independent open-source project.
 
@@ -248,7 +248,7 @@ See the repository license for the current licensing terms.
 
 ---
 
-## 🇫🇮 Lisenssi - Suomeksi
+## 6. 🇫🇮 Lisenssi
 
 IRIS IRC on itsenäinen open source -projekti.
 
