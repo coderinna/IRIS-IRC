@@ -216,6 +216,8 @@ It does, however, significantly improve the vibes.
 > 🔐 **Security:** serious
 > 💜 **Vibes:** immaculate
 
+... and certainly complex—that, at least, it is.
+
 ---
 
 ## 5. 🇫🇮 💗 Söpö tytön tuunaus
@@ -236,7 +238,9 @@ Mutta se parantaa huomattavasti vibaa.
 
 > 💅 **Suorituskyky:** kyseenalainen
 > 🔐 **Security:** vakava
-> 💜 **Vibat:** immaculate
+> 💜 **Vibat:** vastustamaton
+
+... ja tietty monimutkainen, sitä se ainakin on.
 
 ---
 
@@ -253,3 +257,7 @@ See the repository license for the current licensing terms.
 IRIS IRC on itsenäinen open source -projekti.
 
 Katso repositorion LICENSE-tiedostosta projektin voimassa olevat lisenssiehdot.
+
+## Documentation
+
+- [IRIS Protocol](./PROTOCOL.md)
