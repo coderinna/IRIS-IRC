@@ -42,11 +42,9 @@ IRIS IRC on kerroksellinen ja tapahtumapohjainen IRC-palvelin.
 
 Arkkitehtuuri erottaa perinteisen **IRC-client-protokollan** ja **IRIS-palvelinten välisen protokollan** toisistaan.
 
-**Core omistaa palvelimen tilan.**
-
-**Event Bus välittää tilamuutokset palveluille, observability-järjestelmille ja S2S-kerrokselle.**
-
-**IRIS S2S -kerros vastaa IRIS-palvelinten välisestä kommunikaatiosta ilman, että Core sidotaan suoraan verkkotransporttiin.**
+* **Core** omistaa palvelimen tilan.
+* **Event Bus** välittää tilamuutokset palveluille, observability-järjestelmille ja S2S-kerrokselle.
+* **IRIS S2S -kerros** vastaa IRIS-palvelinten välisestä kommunikaatiosta ilman, että Core sidotaan suoraan verkkotransporttiin.
 
 ## Sanasto
 
