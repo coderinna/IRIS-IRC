@@ -1,5 +1,5 @@
-# IRIS-IRCd
-
+# IRIS-IRCd 
+IRIS Internet Reley Chat Daemon
 <p align="center">
 
   <img src="./images/IRIS-irc-logo.png" width="300">
@@ -15,21 +15,24 @@
 </p>
 
 <p align="center">
-  <code>IRC CLIENT → IRIS IRCd → IRISH S2S NETWORK</code>
+  <code>IRC CLIENT → IRIS IRCd → IRIS S2S NETWORK</code>
 </p>
 
 ---
 
 ## Mikä on IRIS IRC?
 
-IRIS IRCd on alusta asti itse rakennettu **Node.js-pohjainen IRC-palvelin**.
+IRIS on alusta asti itse rakennettu **Node.js-pohjainen IRC-palvelinohjelmisto**,
 
-Se yhdistää perinteisen IRC:n yhteensopivuuden moderniin palvelinarkkitehtuuriin ja projektia varten suunniteltuun **IRISH Protocol** -protokollaan.
+Klassinen IRC-protokolla toimii IRISissä yhteensopivuusrajapintana asiakasohjelmille.
+Näin olemassa olevat IRC-clientit, kuten irssi, WeeChat ja HexChat, voivat muodostaa yhteyden IRIS-palvelimeen ilman erillistä IRIS-clientiä.
+
+Palvelinten välinen liikenne perustuu puolestaan projektia varten suunniteltuun 
+ **IRIS-protokollaan* ja sitä hyödyntävään
+**IRIS-S2S-verkkomalliin.*
 
 > **Classic IRC on the outside.  
-> IRISH Protocol on the inside.**
-
-
+> IRIS Protocol on the inside.**
 
 ---
 
@@ -45,6 +48,24 @@ Arkkitehtuuri erottaa perinteisen **IRC-client-protokollan** ja **IRIS-palvelint
 
 **IRIS S2S -kerros vastaa IRIS-palvelinten välisestä kommunikaatiosta ilman, että Core sidotaan suoraan verkkotransporttiin.**
 
+## Sanasto
+
+**IRIS** = Projekti ja sen ympärille rakennettava IRC-ekosysteemi.
+**IRIS IRCd** = IRISin varsinainen IRC-palvelinohjelmisto eli IRC-daemon.
+**IRCd** = *Internet Relay Chat daemon*. IRC-palvelinohjelmisto, joka vastaanottaa client-yhteyksiä ja käsittelee IRC-liikennettä.
+**Classic IRC** = Perinteinen IRC-protokolla, jota IRIS tarjoaa yhteensopivana client-rajapintana.
+**IRISH Protocol** = IRIS-projektia varten suunniteltu palvelinten välinen protokolla.
+**S2S** = *Server-to-Server*. Palvelinten välinen kommunikaatio.
+**IRIS S2S** = IRIS-palvelinten välinen verkkomalli ja siihen liittyvä kommunikaatiokerros.
+**IRIS Network** = Useista IRIS-palvelimista muodostuva IRC-verkko.
+**Client** = IRC-asiakasohjelma, kuten irssi, WeeChat tai HexChat.
+**Server** = IRIS IRCd -palvelin, joka osallistuu IRC-verkon toimintaan.
+**Server Link** = Kahden IRIS-palvelimen välinen yhteys IRISH Protocolin kautta.
+**Network State** = Verkossa ylläpidettävä tieto käyttäjistä, kanavista, palvelimista ja niiden tilasta.
+**Event Bus** = IRISin sisäinen tapahtumaväylä, jonka kautta järjestelmän komponentit kommunikoivat tapahtumien avulla.
+**Core** = IRISin ydinlogiikka ja palvelimen tilasta vastaava kerros.
+**Services** = IRC-palvelut, kuten NickServ, ChanServ ja operointiin liittyvät palvelut.
+**Transport** = Verkkoyhteyden kuljetuskerros, esimerkiksi TCP tai TLS.
 
 ```text
                                       IRC CLIENTS
@@ -110,7 +131,7 @@ Arkkitehtuuri erottaa perinteisen **IRC-client-protokollan** ja **IRIS-palvelint
 │          │              │  │              │  │                          │    │
 │          │ NickServ     │  │ Logging      │  │ Link Manager             │    │
 │          │ ChanServ     │  │ Metrics      │  │ S2S Connections           │    │
-│          │ Oper/Admin   │  │ Telemetry    │  │ IRISH Protocol            │    │
+│          │ Oper/Admin   │  │ Telemetry    │  │ IRIS Protocol            │    │
 │          │ Future       │  │ Health       │  │ Handshake                 │    │
 │          └──────────────┘  └──────────────┘  │ Authentication             │    │
 │                                              │ Capability negotiation     │    │
@@ -118,17 +139,17 @@ Arkkitehtuuri erottaa perinteisen **IRC-client-protokollan** ja **IRIS-palvelint
 │                                              └──────────────┬────────────┘    │
 └─────────────────────────────────────────────────────────────┼────────────────┘
                                                               │
-                                                              │ IRISH Protocol
+                                                              │ IRIS Protocol
                                                               ▼
                               ┌───────────────────────────────────────────────┐
                               │                 IRIS NETWORK                  │
                               │                                               │
                               │       ┌────────────┐      ┌────────────┐      │
                               │       │  IRIS IRC  │◄────►│  IRIS IRC  │      │
-                              │       │  SERVER A  │ IRISH│  SERVER B  │      │
+                              │       │  SERVER A  │ IRIS│  SERVER B  │      │
                               │       └──────┬─────┘      └──────┬─────┘      │
                               │              │                    │           │
-                              │              │       IRISH        │           │
+                              │              │       IRIS        │           │
                               │              └──────────┬─────────┘           │
                               │                         ▼                     │
                               │                  ┌────────────┐               │
@@ -160,6 +181,33 @@ Mahdollisia tulevia alueita ovat:
 
 * Laajennettavat arkkitehtuuuri-alueet: Metrics / Telemetry, Redis, PostgreSQL
 * E2E/salattu server-to-server-liikenne
+* E2E-salausta tukevat IRC-clientit
+
+## E2E
+
+IRISin nykyinen arkkitehtuuri mahdollistaa E2E-salauksen lisäämisen myöhemmin ilman, että Classic IRC -yhteensopivuutta tai palvelimen ydintoimintaa tarvitsee rakentaa uudelleen.
+
+E2E voidaan toteuttaa erillisenä ominaisuuskerroksena Classic IRC -protokollan päälle. Tavalliset IRC-clientit voivat edelleen käyttää normaalia IRC-liikennettä, kun taas **E2Eä tukevat clientit voivat neuvotella ja käyttää salattuja viestejä**.
+
+* IRISin Event Bus -arkkitehtuuri mahdollistaa viestien käsittelyn erillään varsinaisesta verkkoliikenteestä.
+* Core hallitsee palvelimen tilaa,
+* kun taas protokolla- ja transport-kerrokset vastaavat liikenteen välittämisestä.
+👉 Tämä antaa E2E-toteutukselle selkeän paikan ilman, että salausta tarvitsee rakentaa suoraan Core-logiikkaan.
+
+Myös IRIS S2S -arkkitehtuuri on suunniteltu siten, että viestien sisältö voidaan tulevaisuudessa välittää palvelinten välillä salattuna payloadina. Tällöin verkon palvelimet voivat välittää viestin ilman, että niiden tarvitsee käsitellä viestin varsinaista sisältöä.
+
+Nykyinen arkkitehtuuri luo näin perustan, jossa:
+
+* Classic IRC säilyy yhteensopivana perusrajapintana.
+* E2E voidaan lisätä erillisenä ominaisuutena.
+* E2Eä tukevat ja tavalliset clientit voivat toimia samassa verkossa.
+* Salaus voidaan toteuttaa ilman, että Core sidotaan tiettyyn salausmenetelmään.
+* IRIS S2S voi tulevaisuudessa välittää salattuja payload-muotoisia viestejä.
+* Salausavainten hallinta voidaan suunnitella erilliseksi kokonaisuudeksi.
+* **IRIS Protocol kuljettaa salattua payloadia. Se ei välttämättä edes tarvitse tietää, mitä payload sisältää.**
+* **IRISin nykyinen S2S-payload-rakenne jättää tilaa myöhemmälle E2E-toteutukselle**
+
+E2E ei siis ole osa nykyistä toteutusta, vaan IRISin arkkitehtuuri on rakennettu niin, että se voidaan lisätä myöhemmin ilman suurta rakenteellista muutosta, pohja tehty.
 
 ---
 
