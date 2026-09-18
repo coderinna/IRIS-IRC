@@ -1,4 +1,4 @@
-
+node --env-file=.env.iris-01 server.js
 node --env-file=.env.iris-02 server.js
 
 linux-computer@linux-computer-MS-7758:~$ nc 127.0.0.1 6667
