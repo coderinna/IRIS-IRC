@@ -24,12 +24,12 @@ IRIS Internet Reley Chat Daemon
 
 IRIS on alusta asti itse rakennettu **Node.js-pohjainen IRC-palvelinohjelmisto**,
 
-Klassinen IRC-protokolla toimii IRISissä yhteensopivuusrajapintana asiakasohjelmille.
+Klassinen IRC-protokolla toimii IRISissä **yhteensopivuusrajapintana IRC-asiakasohjelmille**.
 Näin olemassa olevat IRC-clientit, kuten irssi, WeeChat ja HexChat, voivat muodostaa yhteyden IRIS-palvelimeen ilman erillistä IRIS-clientiä.
 
 Palvelinten välinen liikenne perustuu puolestaan projektia varten suunniteltuun 
- **IRIS-protokollaan* ja sitä hyödyntävään
-**IRIS-S2S-verkkomalliin.*
+ **IRIS-protokollaan** ja sitä hyödyntävään
+**IRIS-S2S-verkkomalliin.**
 
 > **Classic IRC on the outside.  
 > IRIS Protocol on the inside.**
