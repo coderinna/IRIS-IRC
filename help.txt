@@ -1,5 +1,21 @@
-node --env-file=.env.iris-01 server.js
+
 node --env-file=.env.iris-02 server.js
+
+linux-computer@linux-computer-MS-7758:~$ nc 127.0.0.1 6667
+NICK bob
+USER bob 0 * :Bob
+
+linux-computer@linux-computer-MS-7758:~/GitHub/IRIS-IRC$  nc 127.0.0.1 6668
+NICK alice
+USER alice 0 * :Alice
+:irc.iris.local 001 alice :Welcome to Iris IRC
+:irc.iris.local 002 alice :Your host is irc.iris.local
+:irc.iris.local 003 alice :This server was created today
+:irc.iris.local 004 alice irc.iris.local iris-irc 0
+
+PRIVMSG bob :LOOP-TEST-001
+
+
 
 cd ~/GitHub/IRIS-IRC
 
