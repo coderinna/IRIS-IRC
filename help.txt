@@ -4,8 +4,10 @@ node --env-file=.env.iris-02 server.js
 cd ~/GitHub/IRIS-IRC
 
 - Node käyntii. 
-// node server.js  - nodemon server.js
-- pkill -9 node                (tapa node)
+pkill -9 node        
+ node server.js
+  - nodemon server.js
+        (tapa node)
 - Avaa toinen terminaali ja yhdistä:
 
 ENSIN:
