@@ -36,6 +36,25 @@ Palvelinten välinen liikenne perustuu puolestaan projektia varten suunniteltuun
 
 ---
 
+## Sanasto
+
+* **IRIS** = Projekti ja sen ympärille rakennettava IRC-ekosysteemi.
+* **IRIS IRCd** = IRISin varsinainen IRC-palvelinohjelmisto eli IRC-daemon.
+* **IRCd** = *Internet Relay Chat daemon*. IRC-palvelinohjelmisto, joka vastaanottaa client-yhteyksiä ja käsittelee IRC-liikennettä.
+* **Classic IRC** = Perinteinen IRC-protokolla, jota IRIS tarjoaa yhteensopivana client-rajapintana.
+* **IRISH Protocol** = IRIS-projektia varten suunniteltu palvelinten välinen protokolla.
+* **S2S** = *Server-to-Server*. Palvelinten välinen kommunikaatio.
+* **IRIS S2S** = IRIS-palvelinten välinen verkkomalli ja siihen liittyvä kommunikaatiokerros.
+* **IRIS Network** = Useista IRIS-palvelimista muodostuva IRC-verkko.
+* **Client** = IRC-asiakasohjelma, kuten irssi, WeeChat tai HexChat.
+* **Server** = IRIS IRCd -palvelin, joka osallistuu IRC-verkon toimintaan.
+* **Server Link** = Kahden IRIS-palvelimen välinen yhteys IRISH Protocolin kautta.
+* **Network State** = Verkossa ylläpidettävä tieto käyttäjistä, kanavista, palvelimista ja niiden tilasta.
+* **Event Bus** = IRISin sisäinen tapahtumaväylä, jonka kautta järjestelmän komponentit kommunikoivat tapahtumien avulla.
+* **Core** = IRISin ydinlogiikka ja palvelimen tilasta vastaava kerros.
+* **Services** = IRC-palvelut, kuten NickServ, ChanServ ja operointiin liittyvät palvelut.
+* **Transport** = Verkkoyhteyden kuljetuskerros, esimerkiksi TCP tai TLS.
+
 ## Arkkitehtuuri
 
 IRIS IRC on kerroksellinen ja tapahtumapohjainen IRC-palvelin.
@@ -46,24 +65,6 @@ Arkkitehtuuri erottaa perinteisen **IRC-client-protokollan** ja **IRIS-palvelint
 * **Event Bus** välittää tilamuutokset palveluille, observability-järjestelmille ja S2S-kerrokselle.
 * **IRIS S2S -kerros** vastaa IRIS-palvelinten välisestä kommunikaatiosta ilman, että Core sidotaan suoraan verkkotransporttiin.
 
-## Sanasto
-
-**IRIS** = Projekti ja sen ympärille rakennettava IRC-ekosysteemi.
-**IRIS IRCd** = IRISin varsinainen IRC-palvelinohjelmisto eli IRC-daemon.
-**IRCd** = *Internet Relay Chat daemon*. IRC-palvelinohjelmisto, joka vastaanottaa client-yhteyksiä ja käsittelee IRC-liikennettä.
-**Classic IRC** = Perinteinen IRC-protokolla, jota IRIS tarjoaa yhteensopivana client-rajapintana.
-**IRISH Protocol** = IRIS-projektia varten suunniteltu palvelinten välinen protokolla.
-**S2S** = *Server-to-Server*. Palvelinten välinen kommunikaatio.
-**IRIS S2S** = IRIS-palvelinten välinen verkkomalli ja siihen liittyvä kommunikaatiokerros.
-**IRIS Network** = Useista IRIS-palvelimista muodostuva IRC-verkko.
-**Client** = IRC-asiakasohjelma, kuten irssi, WeeChat tai HexChat.
-**Server** = IRIS IRCd -palvelin, joka osallistuu IRC-verkon toimintaan.
-**Server Link** = Kahden IRIS-palvelimen välinen yhteys IRISH Protocolin kautta.
-**Network State** = Verkossa ylläpidettävä tieto käyttäjistä, kanavista, palvelimista ja niiden tilasta.
-**Event Bus** = IRISin sisäinen tapahtumaväylä, jonka kautta järjestelmän komponentit kommunikoivat tapahtumien avulla.
-**Core** = IRISin ydinlogiikka ja palvelimen tilasta vastaava kerros.
-**Services** = IRC-palvelut, kuten NickServ, ChanServ ja operointiin liittyvät palvelut.
-**Transport** = Verkkoyhteyden kuljetuskerros, esimerkiksi TCP tai TLS.
 
 ```text
                                       IRC CLIENTS
@@ -181,7 +182,7 @@ Mahdollisia tulevia alueita ovat:
 * E2E/salattu server-to-server-liikenne
 * E2E-salausta tukevat IRC-clientit
 
-## E2E
+## E2E/Päästä päähän -salaus
 
 IRISin nykyinen arkkitehtuuri mahdollistaa E2E-salauksen lisäämisen myöhemmin ilman, että Classic IRC -yhteensopivuutta tai palvelimen ydintoimintaa tarvitsee rakentaa uudelleen.
 
