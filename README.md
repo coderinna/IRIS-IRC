@@ -1,4 +1,4 @@
-# IRIS IRC
+# IRIS-IRCd
 
 <p align="center">
 
@@ -8,164 +8,32 @@
 
 <p align="center">
 
-# 1. IRC server
+## Intro
 
+<p align="center">
+  <strong>Moderni IRC. Oma protokolla. Oma verkko.</strong>
 </p>
 
-IRIS IRC is an independent IRC server written in **Node.js**.
-
-It combines the simplicity and interoperability of classic IRC with a modern, layered server architecture and a purpose-built server-to-server protocol called **IRIS**.
-
-The project is built from the ground up rather than being a wrapper, fork, or frontend around an existing IRC daemon.
+<p align="center">
+  <code>IRC CLIENT → IRIS IRCd → IRISH S2S NETWORK</code>
+</p>
 
 ---
 
-## 1. 🇫🇮 IRC serveri
+## Mikä on IRIS IRC?
 
-IRIS IRC on itsenäisesti rakennettu **Node.js-pohjainen IRC-palvelin**.
+IRIS IRCd on alusta asti itse rakennettu **Node.js-pohjainen IRC-palvelin**.
 
-Se yhdistää perinteisen IRC:n yksinkertaisuuden ja yhteensopivuuden moderniin, kerrokselliseen palvelinarkkitehtuuriin sekä projektia varten suunniteltuun palvelinten väliseen **IRIS-protokollaan**.
+Se yhdistää perinteisen IRC:n yhteensopivuuden moderniin palvelinarkkitehtuuriin ja projektia varten suunniteltuun **IRISH Protocol** -protokollaan.
 
-Palvelin rakennetaan alusta lähtien itse. IRIS ei ole olemassa olevan IRC-palvelimen wrapperi, forkki tai käyttöliittymä.
+> **Classic IRC on the outside.  
+> IRISH Protocol on the inside.**
 
----
 
-# 2. What is IRIS IRC?
-
-IRIS IRC is a self-built IRC server.
-
-The goal is to have direct control over the entire server stack.
-
-Classic IRC remains the client-facing protocol, allowing existing IRC clients and IRC-compatible software to connect to IRIS.
-
-At the same time, the internal architecture is designed to allow the server to evolve beyond the limitations of traditional IRC server linking.
 
 ---
 
-## 2. 🇫🇮 Mikä on IRIS IRC?
-
-IRIS IRC on itse rakennettu IRC-palvelin.
-
-Tavoitteena on hallita koko palvelinkokonaisuutta itse.
-
-Perinteinen IRC säilyy käyttäjille näkyvänä protokollana, joten olemassa olevat IRC-clientit ja IRC-yhteensopivat ohjelmistot voivat liittyä IRIS-palvelimeen.
-
-Samalla sisäinen arkkitehtuuri on suunniteltu niin, että palvelinta voidaan kehittää pidemmälle kuin perinteinen IRC-palvelinten linkitys mahdollistaa.
-
-# 3. Architecture
-
-IRIS IRC is built as a layered, event-driven IRC server.
-
-The architecture separates the traditional **IRC client protocol** from the **IRIS server-to-server protocol**.
-
-The **Core owns server state**.
-
-The **Event Bus connects state changes to services, observability and server-to-server communication**.
-
-The **IRIS S2S layer handles communication between IRIS servers without coupling the Core directly to the network transport**.
-
-```text
-                                      IRC CLIENTS
-                         ┌─────────────────────────────────┐
-                         │                                 │
-                         │  HexChat   irssi   WeeChat      │
-                         │  Web IRC   Bots   Services      │
-                         │                                 │
-                         └───────────────┬─────────────────┘
-                                         │
-                                         │ IRC / TCP
-                                         ▼
-┌──────────────────────────────────────────────────────────────────────────────┐
-│                              IRIS IRC SERVER                                 │
-│                                                                              │
-│  ┌────────────────────────────────────────────────────────────────────────┐  │
-│  │                         NETWORK LAYER                                  │  │
-│  │                                                                        │  │
-│  │  TCP Listener → Connections → Sessions → Connection Lifecycle          │  │
-│  └────────────────────────────────┬───────────────────────────────────────┘  │
-│                                   │                                          │
-│                                   ▼                                          │
-│  ┌────────────────────────────────────────────────────────────────────────┐  │
-│  │                         IRC PROTOCOL                                   │  │
-│  │                                                                        │  │
-│  │  Parser → Validation → Command Router → Command Handler → Serializer   │  │
-│  │                                                                        │  │
-│  │  NICK USER JOIN PART PRIVMSG NOTICE MODE QUIT ...                      │  │
-│  └────────────────────────────────┬───────────────────────────────────────┘  │
-│                                   │                                          │
-│                                   ▼                                          │
-│  ┌────────────────────────────────────────────────────────────────────────┐  │
-│  │                              CORE                                      │  │
-│  │                                                                        │  │
-│  │   Users       Nicknames       Channels       Permissions               │  │
-│  │                                                                        │  │
-│  │   Sessions    Membership      Modes          Server State              │  │
-│  │                                                                        │  │
-│  │                    CORE OWNS SERVER STATE                              │  │
-│  └────────────────────────────────┬───────────────────────────────────────┘  │
-│                                   │                                          │
-│                                   │ domain events                            │
-│                                   ▼                                          │
-│  ┌────────────────────────────────────────────────────────────────────────┐  │
-│  │                           EVENT BUS                                    │  │
-│  │                                                                        │  │
-│  │  connection   user.created   nick.changed   channel.joined             │  │
-│  │  message.sent user.quit      channel.changed server.connected          │  │
-│  │                                                                        │  │
-│  └──────────────┬─────────────────┬─────────────────┬─────────────────────┘  │
-│                 │                 │                 │                        │
-│                 ▼                 ▼                 ▼                        │
-│          ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐    │
-│          │   SERVICES   │  │ OBSERVABILITY│  │       IRIS S2S          │    │
-│          │              │  │              │  │                          │    │
-│          │ NickServ     │  │ Logging      │  │ Link Manager             │    │
-│          │ ChanServ     │  │ Metrics      │  │ S2S Connections          │    │
-│          │ Oper/Admin   │  │ Telemetry    │  │ Protocol                 │    │
-│          │ Future       │  │ Health       │  │ Handshake                │    │
-│          └──────────────┘  └──────────────┘  │ Authentication           │    │
-│                                              │ Capability negotiation   │    │
-│                                              │ Sync / Routing           │    │
-│                                              └──────────────┬───────────┘    │
-└────────────────────────────────────────────────────────────┼─────────────────┘
-                                                             │
-                                                             │ IRIS
-                                                             │ Protocol
-                                                             ▼
-                              ┌───────────────────────────────────────────────┐
-                              │                 IRIS NETWORK                  │
-                              │                                               │
-                              │       ┌────────────┐      ┌────────────┐      │
-                              │       │  IRIS IRC  │◄────►│  IRIS IRC  │      │
-                              │       │  SERVER A  │ IRIS│  SERVER B  │      │
-                              │       └──────┬─────┘      └──────┬─────┘      │
-                              │              │                    │           │
-                              │              │       IRIS        │           │
-                              │              └──────────┬─────────┘           │
-                              │                         ▼                     │
-                              │                  ┌────────────┐               │
-                              │                  │  IRIS IRC  │               │
-                              │                  │  SERVER C  │               │
-                              │                  └────────────┘               │
-                              └───────────────────────────────────────────────┘
-
-
-                     PERSISTENCE / INFRASTRUCTURE
-                                  │
-             ┌────────────────────┼────────────────────┐
-             │                    │                    │
-             ▼                    ▼                    ▼
-      ┌─────────────┐      ┌─────────────┐      ┌─────────────┐
-      │ PostgreSQL  │      │    Redis    │      │  Metrics /  │
-      │             │      │             │      │  Telemetry  │
-      │ Persistent  │      │ Cache /     │      │             │
-      │ State       │      │ Temporary   │      │ Health /    │
-      │             │      │ State       │      │ Performance │
-      └─────────────┘      └─────────────┘      └─────────────┘
-```
-
----
-
-## 3. 🇫🇮 Arkkitehtuuri
+## Arkkitehtuuri
 
 IRIS IRC on kerroksellinen ja tapahtumapohjainen IRC-palvelin.
 
@@ -178,15 +46,113 @@ Arkkitehtuuri erottaa perinteisen **IRC-client-protokollan** ja **IRIS-palvelint
 **IRIS S2S -kerros vastaa IRIS-palvelinten välisestä kommunikaatiosta ilman, että Core sidotaan suoraan verkkotransporttiin.**
 
 
-# 4. Future Work
+```text
+                                      IRC CLIENTS
+                         ┌─────────────────────────────────┐
+                         │                                 │
+                         │  HexChat   irssi   WeeChat      │
+                         │  Web IRC   Bots   Services      │
+                         │                                 │
+                         └───────────────┬─────────────────┘
+                            │
+                            │
+              ┌─────────────┼─────────────┐
+              │             │             │
+          Direct TCP     TLS / SSL    SSH Tunnel
+              │             │             │
+              │             │        SSH → TCP
+              │             │        forwarding
+              └─────────────┼─────────────┘
+                            │
+                            ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                              IRIS IRCd                                       │
+│                                                                              │
+│                         Classic IRC Protocol                                 │
+│                                                                              │
+│  ┌────────────────────────────────────────────────────────────────────────┐  │
+│  │                         NETWORK LAYER                                  │  │
+│  │                                                                        │  │
+│  │  TCP Listener → Connections → Sessions → Connection Lifecycle          │  │
+│  └────────────────────────────────┬───────────────────────────────────────┘  │
+│                                   │                                          │
+│                                   ▼                                          │
+│  ┌────────────────────────────────────────────────────────────────────────┐  │
+│  │                         IRC PROTOCOL                                   │  │
+│  │                                                                        │  │
+│  │ Parser → Validation → Command Router → Command Handler → Serializer   │  │
+│  │                                                                        │  │
+│  │ NICK USER JOIN PART PRIVMSG NOTICE MODE QUIT ...                      │  │
+│  └────────────────────────────────┬───────────────────────────────────────┘  │
+│                                   │                                          │
+│                                   ▼                                          │
+│  ┌────────────────────────────────────────────────────────────────────────┐  │
+│  │                              CORE                                      │  │
+│  │                                                                        │  │
+│  │ Users · Nicknames · Channels · Permissions                            │  │
+│  │ Sessions · Membership · Modes · Server State                          │  │
+│  │                                                                        │  │
+│  │                    CORE OWNS SERVER STATE                              │  │
+│  └────────────────────────────────┬───────────────────────────────────────┘  │
+│                                   │                                          │
+│                              Domain Events                                   │
+│                                   ▼                                          │
+│  ┌────────────────────────────────────────────────────────────────────────┐  │
+│  │                           EVENT BUS                                    │  │
+│  │                                                                        │  │
+│  │ connection · user.created · nick.changed · channel.joined              │  │
+│  │ message.sent · user.quit · channel.changed · server.connected           │  │
+│  └──────────────┬─────────────────┬─────────────────┬─────────────────────┘  │
+│                 │                 │                 │                        │
+│                 ▼                 ▼                 ▼                        │
+│          ┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐    │
+│          │   SERVICES   │  │ OBSERVABILITY│  │       IRIS S2S            │    │
+│          │              │  │              │  │                          │    │
+│          │ NickServ     │  │ Logging      │  │ Link Manager             │    │
+│          │ ChanServ     │  │ Metrics      │  │ S2S Connections           │    │
+│          │ Oper/Admin   │  │ Telemetry    │  │ IRISH Protocol            │    │
+│          │ Future       │  │ Health       │  │ Handshake                 │    │
+│          └──────────────┘  └──────────────┘  │ Authentication             │    │
+│                                              │ Capability negotiation     │    │
+│                                              │ Sync / Routing             │    │
+│                                              └──────────────┬────────────┘    │
+└─────────────────────────────────────────────────────────────┼────────────────┘
+                                                              │
+                                                              │ IRISH Protocol
+                                                              ▼
+                              ┌───────────────────────────────────────────────┐
+                              │                 IRIS NETWORK                  │
+                              │                                               │
+                              │       ┌────────────┐      ┌────────────┐      │
+                              │       │  IRIS IRC  │◄────►│  IRIS IRC  │      │
+                              │       │  SERVER A  │ IRISH│  SERVER B  │      │
+                              │       └──────┬─────┘      └──────┬─────┘      │
+                              │              │                    │           │
+                              │              │       IRISH        │           │
+                              │              └──────────┬─────────┘           │
+                              │                         ▼                     │
+                              │                  ┌────────────┐               │
+                              │                  │  IRIS IRC  │               │
+                              │                  │  SERVER C  │               │
+                              │                  └────────────┘               │
+                              └───────────────────────────────────────────────┘
 
-IRIS is designed with future expansion in mind.
+                     PERSISTENCE / INFRASTRUCTURE (Tulevaisuudessa)
+                                  │
+             ┌────────────────────┼────────────────────┐
+             │                    │                    │
+             ▼                    ▼                    ▼
+      ┌─────────────┐      ┌─────────────┐      ┌─────────────┐
+      │ PostgreSQL  │      │    Redis    │      │  Metrics /  │
+      │             │      │             │      │  Telemetry  │
+      │ Persistent  │      │ Cache /     │      │             │
+      │ State       │      │ Temporary   │      │ Health /    │
+      │             │      │ State       │      │ Performance │
+      └─────────────┘      └─────────────┘      └─────────────┘
 
-* Extensible architectural components: Metrics / Telemetry, Redis, PostgreSQL
-* E2E/encrypted server-to-server traffic
+```
 
-
-## 4. 🇫🇮 Tulevaisuudessa
+## Tulevaisuudessa
 
 IRIS on suunniteltu niin, että sitä voidaan laajentaa tulevaisuudessa.
 
@@ -197,30 +163,7 @@ Mahdollisia tulevia alueita ovat:
 
 ---
 
-# 5. 🌸 Cute Girl Tuning™ 💜
-
-IRIS IRC is engineered with one additional subsystem:
-
-**💗 Cute Girl Tuning.**
-
-It provides absolutely **no** measurable improvement to:
-
-* protocol throughput, latency, memory usage....
-* ... and absolutely nothing else, really.
-
-It does, however, significantly improve the vibes.
-
-✨🎀
-
-> 💅 **Performance:** questionable
-> 🔐 **Security:** serious
-> 💜 **Vibes:** immaculate
-
-... and certainly complex—that, at least, it is.
-
----
-
-## 5. 🇫🇮 💗 Söpö tytön tuunaus
+## 💗 Extra
 
 IRIS IRC sisältää myös yhden ylimääräisen järjestelmän:
 
@@ -234,8 +177,6 @@ Se ei paranna mitattavasti:
 
 Mutta se parantaa huomattavasti vibaa.
 
-✨🎀
-
 > 💅 **Suorituskyky:** kyseenalainen
 > 🔐 **Security:** vakava
 > 💜 **Vibat:** vastustamaton
@@ -244,15 +185,7 @@ Mutta se parantaa huomattavasti vibaa.
 
 ---
 
-# 6. License
-
-IRIS IRC is an independent open-source project.
-
-See the repository license for the current licensing terms.
-
----
-
-## 6. 🇫🇮 Lisenssi
+## Lisenssi
 
 IRIS IRC on itsenäinen open source -projekti.
 
