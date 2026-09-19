@@ -6,8 +6,8 @@ NICK bob
 USER bob 0 * :Bob
 
 linux-computer@linux-computer-MS-7758:~/GitHub/IRIS-IRC$  nc 127.0.0.1 6668
-NICK alice
-USER alice 0 * :Alice
+NICK nina
+USER nina 0 * :Nina
 :irc.iris.local 001 alice :Welcome to Iris IRC
 :irc.iris.local 002 alice :Your host is irc.iris.local
 :irc.iris.local 003 alice :This server was created today
