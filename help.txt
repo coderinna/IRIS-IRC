@@ -5,7 +5,7 @@ node --env-file=.env.iris-03 server.js
 nc 127.0.0.1 6667
 NICK bob
 USER bob 0 * :Bob
-
+/nick Alice
 nc 127.0.0.1 6668
 NICK nina
 USER nina 0 * :Nina
@@ -16,6 +16,18 @@ cd ~/GitHub/IRIS-IRC
 pkill -9 node        
  node server.js
   - nodemon server.js
+
+  
+# VALID STATES
+Kyllä ❤️ Korjasin muistiin: tässä vaiheessa connectionin ei oleteta katkeavan,
+ eikä sitä lähdetä nyt debuggaamaan. CLIENT propagation on todistetusti kunnossa,
+  ja seuraava työ on MESSAGE routing. 🌸🔥
+
+
+/CONNECT 127.0.0.1 6669
+/join #test
+/msg #test HELLO-IRIS
+
 
 ENSIN:
 - irssi
