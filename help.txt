@@ -23,9 +23,7 @@ ENSIN:
 
 KUN IRSSI OK:
 - /server connect 127.0.0.1 6667
-- /quit lopeta irssi näkymä
-
-/ping testi
+- /quit 
 /join #test
 /msg #test Hei Iris
 
