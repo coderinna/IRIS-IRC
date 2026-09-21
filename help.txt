@@ -26,6 +26,8 @@ Kyllä ❤️ Korjasin muistiin: tässä vaiheessa connectionin ei oleteta katke
   ja seuraava työ on MESSAGE routing. 🌸🔥
   
 /msg nina TEST123
+/window list
+/window goto Bob
 
 /CONNECT 127.0.0.1 6669
 /nick nina
