@@ -26,6 +26,7 @@ Kyllä ❤️ Korjasin muistiin: tässä vaiheessa connectionin ei oleteta katke
 
 
 /CONNECT 127.0.0.1 6669
+/CONNECT 127.0.0.1 6668
 /join #test
 /msg #test HELLO-IRIS
 
