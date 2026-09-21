@@ -1,16 +1,17 @@
-node --env-file=.env.iris-01 server.js
-node --env-file=.env.iris-02 server.js
-node --env-file=.env.iris-03 server.js
+nodemon --env-file=.env.iris-01 server.js
+nodemon --env-file=.env.iris-02 server.js
+nodemon --env-file=.env.iris-03 server.js
 
 nc 127.0.0.1 6667
 NICK bob
 USER bob 0 * :Bob
-/nick Alice
+/nick nina
 nc 127.0.0.1 6668
 NICK nina
 USER nina 0 * :Nina
 PRIVMSG bob :LOOP-TEST-001
-PRIVMSG Bob_ :NEXT-HOP-TEST
+PRIVMSG nina :NEXT-HOP-TEST
+/msg nina TEST123
 
 cd ~/GitHub/IRIS-IRC
 
@@ -23,9 +24,11 @@ pkill -9 node
 Kyllä ❤️ Korjasin muistiin: tässä vaiheessa connectionin ei oleteta katkeavan,
  eikä sitä lähdetä nyt debuggaamaan. CLIENT propagation on todistetusti kunnossa,
   ja seuraava työ on MESSAGE routing. 🌸🔥
-
+  
+/msg nina TEST123
 
 /CONNECT 127.0.0.1 6669
+/nick nina
 /CONNECT 127.0.0.1 6668
 /join #test
 /msg #test HELLO-IRIS
