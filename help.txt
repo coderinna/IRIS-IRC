@@ -10,6 +10,7 @@ nc 127.0.0.1 6668
 NICK nina
 USER nina 0 * :Nina
 PRIVMSG bob :LOOP-TEST-001
+PRIVMSG Bob_ :NEXT-HOP-TEST
 
 cd ~/GitHub/IRIS-IRC
 
