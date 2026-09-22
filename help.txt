@@ -1,6 +1,11 @@
-nodemon --env-file=.env.iris-01 server.js
-nodemon --env-file=.env.iris-02 server.js
-nodemon --env-file=.env.iris-03 server.js
+cd ~/GitHub/IRIS-IRC
+
+2. 
+ nodemon --env-file=.env.iris-01 server.js
+1. 
+ nodemon --env-file=.env.iris-02 server.js
+3. 
+ nodemon --env-file=.env.iris-03 server.js
 
 nc 127.0.0.1 6667
 NICK bob
