@@ -24,10 +24,12 @@ pkill -9 node
 Kyllä ❤️ Korjasin muistiin: tässä vaiheessa connectionin ei oleteta katkeavan,
  eikä sitä lähdetä nyt debuggaamaan. CLIENT propagation on todistetusti kunnossa,
   ja seuraava työ on MESSAGE routing. 🌸🔥
-  
+
+  /window goto #kanava
 /msg nina TEST123
 /window list
 /window goto Bob
+/window close
 
 /CONNECT 127.0.0.1 6669
 /nick nina
