@@ -1,9 +1,9 @@
 cd ~/GitHub/IRIS-IRC
 
 2. 
- nodemon --env-file=.env.iris-01 server.js
+ node --env-file=.env.iris-01 server.js
 1. 
- nodemon --env-file=.env.iris-02 server.js
+ node --env-file=.env.iris-02 server.js
 3. 
  nodemon --env-file=.env.iris-03 server.js
 
@@ -36,7 +36,7 @@ Kyllä ❤️ Korjasin muistiin: tässä vaiheessa connectionin ei oleteta katke
 /window goto Bob
 /window close
 
-/CONNECT 127.0.0.1 6669
+/CONNECT 127.0.0.1 6667  // iris 1-servu
 /nick nina
 /CONNECT 127.0.0.1 6668
 /join #test
