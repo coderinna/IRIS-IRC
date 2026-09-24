@@ -27,7 +27,10 @@ IRIS on alusta asti itse rakennettu **Node.js-pohjainen IRC-palvelinohjelmisto**
 Klassinen IRC-protokolla toimii IRISissä **yhteensopivuusrajapintana IRC-asiakasohjelmille**.
 Näin olemassa olevat IRC-clientit, kuten irssi, WeeChat ja HexChat, voivat muodostaa yhteyden IRIS-palvelimeen ilman erillistä IRIS-clientiä.
 
-Palvelinten välinen liikenne perustuu puolestaan projektia varten suunniteltuun 
+Palvelinten välinen liikenne perustuu puolestaan projektia varten suunniteltuun .
+
+🌸 IRIS ei ole enää "kiva IRC-harrasteprojekti". Se on oikea distributed-systems-projekti, joka sattuu käyttämään IRC:tä käyttöliittymänään.
+
  **IRIS-protokollaan** ja sitä hyödyntävään
 **IRIS-S2S-verkkomalliin.**
 
