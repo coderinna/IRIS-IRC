@@ -1,9 +1,9 @@
 cd ~/GitHub/IRIS-IRC
 
 2. 
- node --env-file=.env.iris-01 server.js
+nodemon --env-file=.env.iris-01 server.js
 1. 
- node --env-file=.env.iris-02 server.js
+ nodemon --env-file=.env.iris-02 server.js
 3. 
  nodemon --env-file=.env.iris-03 server.js
 
@@ -20,7 +20,7 @@ PRIVMSG nina :NEXT-HOP-TEST
 
 cd ~/GitHub/IRIS-IRC
 
-pkill -9 node        
+pkill -9 -u "$USER" -x node    
  node server.js
   - nodemon server.js
 
