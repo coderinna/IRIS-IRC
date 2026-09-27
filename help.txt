@@ -6,7 +6,7 @@ nodemon --env-file=.env.iris-01 server.js
  nodemon --env-file=.env.iris-02 server.js
 3. 
  nodemon --env-file=.env.iris-03 server.js
-
+Komento: /notice jonna :TEST-NOTICE
 nc 127.0.0.1 6667
 NICK bob
 USER bob 0 * :Bob
@@ -58,3 +58,5 @@ NICK Iris
 Toisen pitäisi saada:
 433
 Nickname is already in use
+
+
