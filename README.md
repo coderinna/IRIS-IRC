@@ -37,27 +37,6 @@ Palvelinten välinen liikenne perustuu puolestaan projektia varten suunniteltuun
 > **Classic IRC on the outside.  
 > IRIS Protocol on the inside.**
 
----
-
-## Sanasto
-
-* **IRIS** = Projekti ja sen ympärille rakennettava IRC-ekosysteemi.
-* **IRIS IRCd** = IRISin varsinainen IRC-palvelinohjelmisto eli IRC-daemon.
-* **IRCd** = *Internet Relay Chat daemon*. IRC-palvelinohjelmisto, joka vastaanottaa client-yhteyksiä ja käsittelee IRC-liikennettä.
-* **Classic IRC** = Perinteinen IRC-protokolla, jota IRIS tarjoaa yhteensopivana client-rajapintana.
-* **IRIS Protocol** = IRIS-projektia varten suunniteltu palvelinten välinen protokolla.
-* **S2S** = *Server-to-Server*. Palvelinten välinen kommunikaatio.
-* **IRIS S2S** = IRIS-palvelinten välinen verkkomalli ja siihen liittyvä kommunikaatiokerros.
-* **IRIS Network** = Useista IRIS-palvelimista muodostuva IRC-verkko.
-* **IRC Client** = IRC-asiakasohjelma, kuten irssi, WeeChat tai HexChat.
-* **IRC Server** = IRIS IRCd -palvelin, joka osallistuu IRC-verkon toimintaan.
-* **Server Link** = Kahden IRIS-palvelimen välinen yhteys IRIS Protocolin kautta.
-* **Network State** = Verkossa ylläpidettävä tieto käyttäjistä, kanavista, palvelimista ja niiden tilasta.
-* **Event Bus** = IRISin sisäinen tapahtumaväylä, jonka kautta järjestelmän komponentit kommunikoivat tapahtumien avulla.
-* **Core** = IRISin ydinlogiikka ja palvelimen tilasta vastaava kerros.
-* **Services** = IRC-palvelut, kuten NickServ, ChanServ ja operointiin liittyvät palvelut.
-* **Transport** = Verkkoyhteyden kuljetuskerros, esimerkiksi TCP tai TLS.
-
 ## Arkkitehtuuri
 
 IRIS IRC on kerroksellinen ja tapahtumapohjainen IRC-palvelin.
@@ -213,34 +192,6 @@ E2E ei siis ole osa nykyistä toteutusta, vaan IRISin arkkitehtuuri on rakennett
 
 ---
 
-## 💗 Extra
+## LISENSSI
 
-IRIS IRC sisältää myös yhden ylimääräisen järjestelmän:
-
-**💗 Cute Girl Tuning™.**
-
-Se ei paranna mitattavasti:
-
-* protokollan suorituskykyä, latenssia, muistinkäyttöä...
-* ... eikä yhtään mitäään oikeastaan.
-
-
-Mutta se parantaa huomattavasti vibaa.
-
-> 💅 **Suorituskyky:** kyseenalainen
-> 🔐 **Security:** vakava
-> 💜 **Vibat:** vastustamaton
-
-... ja tietty monimutkainen, sitä se ainakin on.
-
----
-
-## Lisenssi
-
-IRIS IRC on itsenäinen open source -projekti.
-
-Katso repositorion LICENSE-tiedostosta projektin voimassa olevat lisenssiehdot.
-
-## Documentation
-
-- [IRIS Protocol](./PROTOCOL.md)
+- [LICENSE](./LICENSE)
