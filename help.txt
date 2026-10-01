@@ -1,11 +1,13 @@
 cd ~/GitHub/IRIS-IRC
 
 2. 
+node --env-file=.env.iris-01 server.js
 nodemon --env-file=.env.iris-01 server.js
 1. 
+ node --env-file=.env.iris-02 server.js
  nodemon --env-file=.env.iris-02 server.js
 3. 
- nodemon --env-file=.env.iris-03 server.js
+ node --env-file=.env.iris-03 server.js
  
 /notice jonna :TEST-NOTICE
 
