@@ -37,6 +37,7 @@ printf 'NICK Miina\r\nUSER test 0 * :Test User\r\n' | nc 127.0.0.1 6667
 /nick nina
 /CONNECT 127.0.0.1 6668
 /join #test
+/CONNECT 127.0.0.1 6669
 /msg #test HELLO-IRIS
 
 
