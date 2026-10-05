@@ -8,7 +8,8 @@ nodemon --env-file=.env.iris-01 server.js
  nodemon --env-file=.env.iris-02 server.js
 3. 
  node --env-file=.env.iris-03 server.js
- 
+  nodemon --env-file=.env.iris-03 server.js
+
 /notice jonna :TEST-NOTICE
 
 nc 127.0.0.1 6667
