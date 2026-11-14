@@ -1,5 +1,5 @@
 cd ~/GitHub/IRIS-IRC
-
+pkill -9 -u "$USER" -x node  
 2. 
 node --env-file=.env.iris-01 server.js
 nodemon --env-file=.env.iris-01 server.js
@@ -13,31 +13,22 @@ nodemon --env-file=.env.iris-01 server.js
 /notice jonna :TEST-NOTICE
 
 nc 127.0.0.1 6667
-NICK bob
 USER bob 0 * :Bob
-/nick nina
-nc 127.0.0.1 6668
 NICK nina
 USER nina 0 * :Nina
 PRIVMSG bob :LOOP-TEST-001
 PRIVMSG nina :NEXT-HOP-TEST
 /msg nina TEST123
 
-cd ~/GitHub/IRIS-IRC
-
-pkill -9 -u "$USER" -x node    
- node server.js
-  - nodemon server.js
 
 printf 'NICK Miina\r\nUSER test 0 * :Test User\r\n' | nc 127.0.0.1 6667
 /lastlog
-  /window goto #kanava
-/msg nina TEST123
+/window goto #kanava
 /window list
 /window goto Bob
 /window close
 
-/CONNECT 127.0.0.1 6667  // iris 1-servu
+/CONNECT 127.0.0.1 6667            // iris 1-servu
 /nick nina
 /CONNECT 127.0.0.1 6668
 /join #test
@@ -66,3 +57,5 @@ Toisen pitäisi saada:
 Nickname is already in use
 
 
+/TOPIC #iris IRIS 
+/TOPIC #iris
