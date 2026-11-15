@@ -1,3 +1,7 @@
+Tässä näkyy syy suoraan: S2SManager luodaan ilman trustRegistryä, joten se tekee automaattisesti tyhjän rekisterin.
+Huomaa myös: älä käytä oikeaa tuotantosecretiä nykyisen salaamattoman TCP-yhteyden yli. TLS puuttuu vielä.
+Jes, server.js menee syntaksitarkistuksesta läpi ja trustRegistry välittyy managerille oikein. 👍
+
 cd ~/GitHub/IRIS-IRC
 pkill -9 -u "$USER" -x node  
 2. 
