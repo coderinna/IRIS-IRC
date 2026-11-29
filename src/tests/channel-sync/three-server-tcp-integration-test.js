@@ -383,42 +383,63 @@ function monitorConnection(connection) {
         }
     }
 
-    function sendChannelState() {
-        const members = SERVERS.map(server => ({
-            clientId: server.clientId,
-            nick: server.nick,
-            serverId: server.serverId
-        }));
+ function sendChannelState() {
+    // Muodosta täydellinen kolmen jäsenen kanavatila
+    // keskimmäisellä palvelimella (iris-02).
+    for (const server of SERVERS) {
+        const client = networkManager.getClient(
+            server.serverId,
+            server.clientId
+        );
 
-        const state = channel.getState();
-
-        for (const connection of manager.connections) {
-            if (
-                connection.state !== STATES.CONNECTED ||
-                connection.socket.destroyed
-            ) {
-                continue;
-            }
-
-            const messageId = crypto.randomBytes(16);
-            const sequence = connection.nextSendSequence();
-
-            const frame = encodeChannelState(
-                {
-                    channel: CHANNEL_NAME,
-                    topic: channel.getTopic(),
-                    state,
-                    ownerServerId: 'iris-01',
-                    servers: SERVERS.map(server => server.serverId),
-                    members
-                },
-                messageId,
-                sequence
+        if (!client) {
+            throw new Error(
+                `Missing client before CHANNEL_STATE: ` +
+                `${server.serverId}:${server.clientId}`
             );
-
-            connection.sendTrackedFrame(frame, messageId);
         }
+
+        networkManager.addClientToChannel(
+            CHANNEL_NAME,
+            client
+        );
     }
+
+    const members = SERVERS.map(server => ({
+        clientId: server.clientId,
+        nick: server.nick,
+        serverId: server.serverId
+    }));
+
+    const state = channel.getState();
+
+    for (const connection of manager.connections) {
+        if (
+            connection.state !== STATES.CONNECTED ||
+            connection.socket.destroyed
+        ) {
+            continue;
+        }
+
+        const messageId = crypto.randomBytes(16);
+        const sequence = connection.nextSendSequence();
+
+        const frame = encodeChannelState(
+            {
+                channel: CHANNEL_NAME,
+                topic: channel.getTopic(),
+                state,
+                ownerServerId: 'iris-01',
+                servers: SERVERS.map(server => server.serverId),
+                members
+            },
+            messageId,
+            sequence
+        );
+
+        connection.sendTrackedFrame(frame, messageId);
+    }
+}
 
     function snapshot() {
         const remoteChannel = networkManager.getChannel(CHANNEL_NAME);
@@ -696,9 +717,12 @@ for (const worker of workers.values()) {
     await rpc(worker, 'seed');
 }
 
-        for (const worker of workers.values()) {
-            await rpc(worker, 'send-state');
-        }
+// iris-02 lähettää täydellisen kanavatilan
+// molemmille todellisille TCP-naapureille.
+await rpc(
+    workers.get('iris-02'),
+    'send-state'
+);
 
         await waitUntil(async () => {
             const snapshots = await Promise.all(
@@ -716,6 +740,11 @@ for (const worker of workers.values()) {
             const snapshot = await rpc(
                 workers.get(server.serverId),
                 'snapshot'
+            );
+
+            console.log(
+                `[TCP DEBUG] FINAL STATE ${server.serverId}`,
+                JSON.stringify(snapshot, null, 2)
             );
 
             assert.equal(snapshot.members.length, 3);
