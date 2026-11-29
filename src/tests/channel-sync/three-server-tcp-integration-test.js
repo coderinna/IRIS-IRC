@@ -230,47 +230,43 @@ async function runWorker() {
     }
 
     networkManager.addClientToChannel(CHANNEL_NAME, localEntry);
+function monitorConnection(connection) {
+    const socket = connection.socket;
+    const originalSocketDestroy = socket.destroy.bind(socket);
 
-    function monitorConnection(connection) {
-        const originalDestroy = connection.destroy.bind(connection);
+    socket.destroy = function (...args) {
+        console.error(
+            '[TCP DEBUG] SOCKET.DESTROY CALLED',
+            'local:', serverId,
+            'remote:', connection.remote?.serverId,
+            'state:', connection.state,
+            'destroyed:', socket.destroyed
+        );
 
-connection.destroy = function (...args) {
-    console.error(
-        '[TCP DEBUG] DESTROY CALLED',
-        serverId,
-        'remote:',
-        connection.remote?.serverId,
-        'state:',
-        connection.state
-    );
+        console.trace('[TCP DEBUG] SOCKET.DESTROY CALL STACK');
 
-    console.trace('[TCP DEBUG] DESTROY CALL STACK');
+        return originalSocketDestroy(...args);
+    };
 
-    return originalDestroy(...args);
-};
-        connection.socket.on('close', hadError => {
-            console.error(
-                '[TCP DEBUG] SOCKET CLOSED',
-                serverId,
-                'remote:',
-                connection.remote?.serverId,
-                'hadError:',
-                hadError,
-                'state:',
-                connection.state
-            );
-        });
+    socket.on('close', hadError => {
+        console.error(
+            '[TCP DEBUG] SOCKET CLOSED',
+            serverId,
+            'remote:', connection.remote?.serverId,
+            'hadError:', hadError,
+            'state:', connection.state
+        );
+    });
 
-        connection.socket.on('error', error => {
-            console.error(
-                '[TCP DEBUG] SOCKET ERROR',
-                serverId,
-                'remote:',
-                connection.remote?.serverId,
-                error.message
-            );
-        });
-    }
+    socket.on('error', error => {
+        console.error(
+            '[TCP DEBUG] SOCKET ERROR',
+            serverId,
+            'remote:', connection.remote?.serverId,
+            error
+        );
+    });
+}
 
     const listener = net.createServer(socket => {
         const connection = new S2SConnection(
