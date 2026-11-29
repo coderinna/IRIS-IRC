@@ -5,12 +5,13 @@ module.exports = function whoisUser(
     requesterNick,
     targetNick,
     user,
-    host
+    host,
+    realname
 ) {
     return numeric(
         serverName,
         '311',
         requesterNick,
-        `${targetNick} ${user || '*'} ${host || 'localhost'} * :${targetNick}`
+        `${targetNick} ${user || '*'} ${host || 'localhost'} * :${realname || targetNick}`
     );
 };

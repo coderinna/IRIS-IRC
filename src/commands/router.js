@@ -74,11 +74,13 @@ case 'WHOIS':
     break;
     
             case 'USER':
-                handler(
-                    client,
-                    params[0],
-                    registerClient
-                );
+    handler(
+        client,
+        params[0],
+        params,
+        trailing,
+        registerClient
+    );
                 break;
 
             case 'PING':

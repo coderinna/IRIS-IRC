@@ -34,7 +34,8 @@ function handleWhois(
                 client.nick,
                 localClient.nick,
                 localClient.user,
-                localClient.host || 'localhost'
+                localClient.host || 'localhost',
+                localClient.realname
             )
         );
 
@@ -69,7 +70,8 @@ function handleWhois(
                 client.nick,
                 remoteClient.nick,
                 remoteClient.user,
-                remoteClient.host || 'localhost'
+                remoteClient.host || 'localhost',
+                remoteClient.realname
             )
         );
 
@@ -83,7 +85,6 @@ function handleWhois(
                 serverName
             )
         );
-
         client.send(
             endOfWhois(
                 serverName,
