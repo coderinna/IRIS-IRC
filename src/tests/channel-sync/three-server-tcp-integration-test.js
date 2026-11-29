@@ -112,55 +112,53 @@ async function waitUntil(check, description, timeout = TIMEOUT) {
 }
 
 
+
 async function runWorker() {
     const serverId = process.argv[3];
 
-    const definition =
-        SERVERS.find(server => server.serverId === serverId);
+    const definition = SERVERS.find(
+        server => server.serverId === serverId
+    );
 
     if (!definition) {
         throw new Error(`Unknown worker: ${serverId}`);
     }
 
-const networkManager = new NetworkManager();
-const trustRegistry = new TrustRegistry();
+    const networkManager = new NetworkManager();
+    const trustRegistry = new TrustRegistry();
 
-for (const server of SERVERS) {
-    if (server.serverId === serverId) {
-        continue;
+    // Lisää kaikki muut palvelimet luotetuiksi.
+    for (const server of SERVERS) {
+        if (server.serverId === serverId) continue;
+
+        trustRegistry.addServer({
+            serverId: server.serverId,
+            secret: server.secret,
+            permissions: {
+                connect: true,
+                introduce: false,
+                route: true,
+                sync: true
+            }
+        });
     }
 
-    trustRegistry.addServer({
-        serverId: server.serverId,
-        secret: server.secret,
-        permissions: {
-            connect: true,
-            introduce: false,
-            route: true,
-            sync: true
+    // Varmista TrustRegistry ennen yhteyksien muodostamista.
+    for (const server of SERVERS) {
+        if (server.serverId === serverId) continue;
+
+        const trusted = trustRegistry.getServer(server.serverId);
+
+        if (!trusted || trusted.secret !== server.secret) {
+            throw new Error(
+                `TrustRegistry validation failed: ${serverId} -> ${server.serverId}`
+            );
         }
-    });
-}
-for (const server of SERVERS) {
-    if (server.serverId === serverId) {
-        continue;
-    }
 
-    const trusted = trustRegistry.getServer(server.serverId);
-
-    if (!trusted) {
-        throw new Error(
-            `Missing trust entry: ${serverId} -> ${server.serverId}`
+        console.log(
+            `[AUTH CHECK] ${serverId} trusts ${server.serverId}: true`
         );
     }
-
-    console.log(
-        `[AUTH CHECK] ${serverId} trusts ${server.serverId}:`,
-        Boolean(trusted),
-        'secret matches:',
-        trusted.secret === server.secret
-    );
-}
 
     const localClient = {
         id: definition.clientId,
@@ -176,11 +174,7 @@ for (const server of SERVERS) {
         [localClient.id, localClient]
     ]);
 
-    const channel = new Channel(
-        CHANNEL_NAME,
-        serverId
-    );
-
+    const channel = new Channel(CHANNEL_NAME, serverId);
     channel.addClient(localClient);
 
     const manager = new S2SManager({
@@ -218,32 +212,73 @@ for (const server of SERVERS) {
         authToken: definition.secret,
         manager,
         networkManager,
-        trustRegistry,networkPolicy: manager.networkPolicy,
-serverPolicy: manager.serverPolicy
+        trustRegistry,
+        networkPolicy: manager.networkPolicy,
+        serverPolicy: manager.serverPolicy
     };
-// Rekisteröi paikallinen Client ennen TCP-kättelyä.
+
+    // Rekisteröi paikallinen Client ennen TCP-kättelyä.
     handleClient(manager, localClient);
 
-    const localEntry =
-        networkManager.getClient(
-            serverId,
-            localClient.id
-        );
+    const localEntry = networkManager.getClient(
+        serverId,
+        localClient.id
+    );
 
     if (!localEntry) {
         throw new Error('Local client registration failed');
     }
 
-    networkManager.addClientToChannel(
-        CHANNEL_NAME,
-        localEntry
+    networkManager.addClientToChannel(CHANNEL_NAME, localEntry);
+
+    function monitorConnection(connection) {
+        const originalDestroy = connection.destroy.bind(connection);
+
+connection.destroy = function (...args) {
+    console.error(
+        '[TCP DEBUG] DESTROY CALLED',
+        serverId,
+        'remote:',
+        connection.remote?.serverId,
+        'state:',
+        connection.state
     );
+
+    console.trace('[TCP DEBUG] DESTROY CALL STACK');
+
+    return originalDestroy(...args);
+};
+        connection.socket.on('close', hadError => {
+            console.error(
+                '[TCP DEBUG] SOCKET CLOSED',
+                serverId,
+                'remote:',
+                connection.remote?.serverId,
+                'hadError:',
+                hadError,
+                'state:',
+                connection.state
+            );
+        });
+
+        connection.socket.on('error', error => {
+            console.error(
+                '[TCP DEBUG] SOCKET ERROR',
+                serverId,
+                'remote:',
+                connection.remote?.serverId,
+                error.message
+            );
+        });
+    }
 
     const listener = net.createServer(socket => {
         const connection = new S2SConnection(
             socket,
             connectionOptions
         );
+
+        monitorConnection(connection);
 
         manager.addConnection(connection);
         connection.start();
@@ -264,7 +299,8 @@ serverPolicy: manager.serverPolicy
         return [...manager.connections].find(
             connection =>
                 connection.remote.serverId === remoteServerId &&
-                connection.state === STATES.CONNECTED
+                connection.state === STATES.CONNECTED &&
+                !connection.socket.destroyed
         ) || null;
     }
 
@@ -291,6 +327,8 @@ serverPolicy: manager.serverPolicy
             connectionOptions
         );
 
+        monitorConnection(connection);
+
         manager.addConnection(connection);
         connection.start();
 
@@ -299,34 +337,37 @@ serverPolicy: manager.serverPolicy
         return true;
     }
 
-    function seedRemoteClients() {// Tämä testi alustaa transitiiviset asiakasidentiteetit,
-// jotta CHANNEL_STATE- ja PART-käsittely voidaan eristää. 
-//
-// Varsinaiset S2S-yhteydet ja protokollakehykset säilyvät aitoina.
+    // Testin transitiiviset asiakasidentiteetit.
+    // Tämä ei simuloi TCP-yhteyttä: S2S-yhteydet ovat oikeita TCP-yhteyksiä.
+    function seedRemoteClients() {
         for (const server of SERVERS) {
-            if (server.serverId === serverId) {
-                continue;
-            }
-
-            const existing =
-                networkManager.getClient(
-                    server.serverId,
-                    server.clientId
-                );
+            if (server.serverId === serverId) continue;
 
             const nextHop =
                 serverId === 'iris-02'
                     ? server.serverId
                     : 'iris-02';
 
-            const connection =
-                findConnection(nextHop);
+            const connection = findConnection(nextHop);
 
             if (!connection) {
+                const states = [...manager.connections].map(item => ({
+                    remote: item.remote?.serverId,
+                    state: item.state,
+                    destroyed: item.socket.destroyed
+                }));
+
                 throw new Error(
-                    `Missing TCP route to ${server.serverId}`
+                    `Missing TCP route from ${serverId} to ${server.serverId}. ` +
+                    `Expected next hop: ${nextHop}. ` +
+                    `Connections: ${JSON.stringify(states)}`
                 );
             }
+
+            const existing = networkManager.getClient(
+                server.serverId,
+                server.clientId
+            );
 
             if (existing) {
                 existing.connection = connection;
@@ -354,7 +395,10 @@ serverPolicy: manager.serverPolicy
         const state = channel.getState();
 
         for (const connection of manager.connections) {
-            if (connection.state !== STATES.CONNECTED) {
+            if (
+                connection.state !== STATES.CONNECTED ||
+                connection.socket.destroyed
+            ) {
                 continue;
             }
 
@@ -379,16 +423,23 @@ serverPolicy: manager.serverPolicy
     }
 
     function snapshot() {
-        const remoteChannel =
-            networkManager.getChannel(CHANNEL_NAME);
+        const remoteChannel = networkManager.getChannel(CHANNEL_NAME);
 
         return {
             serverId,
+
             connectedPeers: [...manager.connections]
                 .filter(connection =>
-                    connection.state === STATES.CONNECTED
+                    connection.state === STATES.CONNECTED &&
+                    !connection.socket.destroyed
                 )
                 .map(connection => connection.remote.serverId),
+
+            connectionStates: [...manager.connections].map(connection => ({
+                remoteServerId: connection.remote.serverId,
+                state: connection.state,
+                destroyed: connection.socket.destroyed
+            })),
 
             members: remoteChannel
                 ? [...remoteChannel.clients].map(client => ({
@@ -412,6 +463,11 @@ serverPolicy: manager.serverPolicy
         }
 
         await new Promise(resolve => {
+            if (!listener.listening) {
+                resolve();
+                return;
+            }
+
             listener.close(() => resolve());
         });
 
@@ -477,11 +533,13 @@ serverPolicy: manager.serverPolicy
 
                 case 'stop':
                     result = await stopWorker();
+
                     process.send({
                         id,
                         ok: true,
                         result
                     });
+
                     process.exit(0);
                     return;
 
@@ -503,6 +561,7 @@ serverPolicy: manager.serverPolicy
         }
     });
 }
+
 
 // ============================================================
 // PARENT TEST 
@@ -624,9 +683,20 @@ async function runParentTest() {
 
         await sleep(500);
 
-        for (const worker of workers.values()) {
-            await rpc(worker, 'seed');
-        }
+// Tarkistetaan kaikkien palvelinten yhteydet ennen seed-vaihetta.
+for (const [serverId, worker] of workers) {
+    const state = await rpc(worker, 'snapshot');
+
+    console.log(
+        `[TCP DEBUG] BEFORE SEED ${serverId}`,
+        JSON.stringify(state, null, 2)
+    );
+}
+
+// Alkuperäinen seed-vaihe – älä muuta tätä.
+for (const worker of workers.values()) {
+    await rpc(worker, 'seed');
+}
 
         for (const worker of workers.values()) {
             await rpc(worker, 'send-state');
