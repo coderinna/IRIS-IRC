@@ -279,6 +279,9 @@ Toteutettu ja toimivaksi varmistettu:
 - Channel modes state 
 - CHANnEL_STATE-validointi ja virheenkäsittely on testattu
 - Channel ownership 
+- Kolmen erillisen palvelimen välinen CHANNEL_STATE-synkronointi todellisilla TCP-yhteyksillä
+- Kolmen palvelimen yhteisen kanavatilan vastaanotto
+- Kolmen käyttäjän jäsenyyksien näkyminen kaikilla kolmella palvelimella
 
 Tulos:
 - IRIS välittää kanavien perustilan ja clientien tilatiedot palvelinten välillä.
@@ -295,10 +298,14 @@ Toteutettu ja toimivaksi varmistettu:
 - Remote membership 
 - Membership propagation 
 - Remote-jäsenten näkyminen /NAMES-komennolla 
+- Kolmen palvelimen välinen jäsenyyksien synkronointi
+- PART-tapahtuman välittyminen kolmen palvelimen verkossa
+- Jäsenen poistuminen kaikkien kolmen palvelimen kanavatilasta
 
-Toteutettu, mutta vaatii vielä testausta:
-- Member removal 🟡 – PART toimii ja poistuminen propagoi, mutta reconnectin jälkeen tapahtuvaa jäsenen poistamista ei ole testattu erikseen.
-- Empty channel cleanup 🟡 – remove-client.js ja kanavan cleanup-rakenne ovat olemassa, mutta viimeisen remote-käyttäjän poistumista ja sitä seuraavaa kanavan tyhjentymistä ei ole testattu verkon yli.
+Toteutettu, mutta vaatii vielä testausta:🟡
+- Member removal 
+- Empty channel cleanup 
+- Viimeisen remote-käyttäjän poistumisen jälkeinen tyhjennys
 
 Tulos:
 - IRIS välittää JOIN- ja PART-tapahtumat palvelinten välillä.
@@ -314,9 +321,9 @@ Toteutettu ja toimivaksi varmistettu:
 - Remote channel creation CHANNEL_STATE-vastaanotossa 
 - Channel discovery reconnect recovery -tilanteessa  – reconnect recovery palautti #test-kanavan iris-02-palvelimen NetworkManageriin.
 
-Toteutettu, mutta vaatii vielä testausta:
-- Channel remove 🟡 – removeChannel() on toteutettu, mutta verkon yli tapahtuvaa kanavan poistamista ei ole testattu.
-- Empty channel cleanup 🟡 – paikallinen cleanup-rakenne on olemassa, mutta viimeisen jäsenen poistumisen jälkeistä kanavan poistamista ei ole testattu usean palvelimen verkossa.
+Toteutettu, mutta vaatii vielä testausta:🟡
+- Channel remove  – removeChannel() on toteutettu, mutta verkon yli tapahtuvaa kanavan poistamista ei ole testattu.
+- Empty channel cleanup  – paikallinen cleanup-rakenne on olemassa, mutta viimeisen jäsenen poistumisen jälkeistä kanavan poistamista ei ole testattu usean palvelimen verkossa.
 
 Varmistettava:
 - [ ] Kanavan ensimmäisen luonnin päästä päähän -testi kahden palvelimen välillä
@@ -416,9 +423,14 @@ Toteutettu:
 - Remote membership 
 - Message routing 
 - S2S MESSAGE 
+- PART-tapahtuman välitys usean palvelimen verkossa
+- PART-kehyksen edelleenreititys keskimmäiseltä palvelimelta molemmille naapureille
+- Vastaanottavien palvelinten ACK-kuittaukset
 
-Vaatii vielä varmistamista:
-- Server information 🟡 – palvelintietojen ja kanavakohtaisen palvelinrakenteen kattava ylläpito ja päivittyminen.
+Vaatii vielä varmistamista: 🟡
+- Server information – palvelintietojen ja kanavakohtaisen palvelinrakenteen kattava ylläpito ja päivittyminen.
+- Reititystilan muutostilanteet
+- Palvelimen katoamisen jälkeinen reititystilan päivitys
 
 Tulos:
 - IRIS pystyy välittämään kanavaliikennettä palvelinten välillä.
