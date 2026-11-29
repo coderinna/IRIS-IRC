@@ -100,13 +100,9 @@ const motd = [
     '\x0306 |___|_| |_|\\_\\|___||____/',
     '',
     '\x0308 Modern Old IRC. Custom S2S-Protocol & Network.',
-    '',
-    '\x0304 ✦ \x0306 Welcome to  I R I S   I R C D  \x0304 ✦',
-    '',
-    '\x0307 DIY by Coderinna - Codetar - ninni :) <3',
-    '',
-    '\x0308 Nauti ajastasi ♥ Käytä IRISiä sovellettavien lakien mukaisesti.',
-    '',
+    '\x0304 \x0306 Welcome to  I R I S   I R C D  \x0304',
+    '\x0307 DIY by Coderinna - Codetar - ninni <3',
+    '\x0308 Nauti ajastasi :) Käytä IRISiä sovellettavien lakien mukaisesti.',
     ''
 ];
 
