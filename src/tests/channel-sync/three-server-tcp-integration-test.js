@@ -128,20 +128,22 @@ async function runWorker() {
     const trustRegistry = new TrustRegistry();
 
     // Lisää kaikki muut palvelimet luotetuiksi.
-    for (const server of SERVERS) {
-        if (server.serverId === serverId) continue;
-
-        trustRegistry.addServer({
-            serverId: server.serverId,
-            secret: server.secret,
-            permissions: {
-                connect: true,
-                introduce: false,
-                route: true,
-                sync: true
-            }
-        });
+for (const server of SERVERS) {
+    if (server.serverId === serverId) {
+        continue;
     }
+
+    trustRegistry.addServer({
+        serverId: server.serverId,
+        secret: server.secret,
+        permissions: {
+            connect: true,
+            introduce: true,
+            route: true,
+            sync: true
+        }
+    });
+}
 
     // Varmista TrustRegistry ennen yhteyksien muodostamista.
     for (const server of SERVERS) {
