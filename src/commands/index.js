@@ -15,7 +15,6 @@ const handleWho = require('./who');
 const handleNames = require('./names');
 const handleTopic = require('./topic');
 const handleWhois = require('./whois');
-
 const commands = {
     STATS: handleStats,
     CAP: handleCap,
