@@ -1,0 +1,86 @@
+# IRIS IRC Daemon – Proprietary View-Only License 1.0
+
+**Copyright © 2026 IRIS IRC Project. All rights reserved.**
+
+## 1. Ownership
+
+The IRIS IRC Daemon, including its source code, executable binaries, internal architecture, algorithms, modules, interfaces, configuration structures, documentation and associated materials, is proprietary software.
+
+All intellectual property rights remain exclusively with the respective rights holder.
+
+## 2. No License Granted for Use
+
+No license or permission is granted to install, execute, operate, deploy, host, distribute, modify, compile, reproduce or otherwise use the IRIS IRC Daemon.
+
+Access to the source code or binaries does not constitute permission to use the software.
+
+## 3. Viewing Permission Only
+
+Where the rights holder explicitly provides access, permission is limited to viewing and inspecting the provided material in its original form.
+
+This permission does not include:
+
+- Executing or running the daemon.
+- Installing or deploying the daemon.
+- Compiling or building the source code.
+- Copying or reproducing source code.
+- Modifying or adapting any component.
+- Creating derivative works.
+- Extracting or reusing implementation details.
+- Developing competing or compatible implementations using protected expression.
+- Redistributing or publishing any part of the software.
+- Commercial or non-commercial exploitation.
+- Incorporating the software into other products or projects.
+- Using the source code or binaries to train AI models or generate derivative code.
+
+Any exceptions require prior written authorization from the rights holder.
+
+## 4. No Open-Source Rights
+
+The IRIS IRC Daemon is not released under an open-source license.
+
+No rights are granted under MIT, BSD, Apache, GPL, LGPL, MPL or any other open-source or permissive license.
+
+No implied rights or permissions shall arise from repository access, public visibility or possession of a copy.
+
+## 5. No Redistribution
+
+Redistribution, mirroring, publishing, sublicensing, sharing or transferring the daemon or any portion of its protected materials is prohibited without prior written authorization.
+
+## 6. No Modification or Derivative Works
+
+Modification, translation, adaptation, reverse engineering and creation of derivative works are prohibited to the extent permitted by applicable law.
+
+Nothing in this section removes mandatory statutory rights or exceptions.
+
+## 7. AI and Automated Processing
+
+The software and its source code may not be submitted to AI training datasets, used for model training, automated code generation, dataset construction or other machine-learning purposes without prior written authorization.
+
+## 8. Reservation of Rights
+
+All rights not expressly granted are reserved.
+
+The rights holder retains exclusive control over licensing, distribution, commercialization, modification and further development of the IRIS IRC Daemon.
+
+## 9. Termination
+
+Any permission granted under this license terminates automatically upon violation of its conditions.
+
+Following termination, all activities relying on the permission must cease, subject to mandatory applicable law.
+
+## 10. Governing Law
+
+This license shall be governed by the laws of Finland, subject to mandatory applicable legal provisions.
+
+Disputes shall be resolved by the competent courts of Finland.
+
+---
+
+**IRIS IRC Project**
+
+Copyright © 2026 IRIS IRC Project.
+
+All rights reserved.
+
+**PROPRIETARY SOFTWARE. VIEWING ONLY. NO EXECUTION RIGHTS. NO COPYING RIGHTS. NO MODIFICATION RIGHTS. NO DISTRIBUTION RIGHTS. NO DERIVATIVE WORKS.**
