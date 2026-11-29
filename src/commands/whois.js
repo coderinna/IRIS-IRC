@@ -32,7 +32,9 @@ function handleWhois(
             whoisUser(
                 serverName,
                 client.nick,
-                localClient
+                localClient.nick,
+                localClient.user,
+                'localhost'
             )
         );
 
@@ -40,8 +42,8 @@ function handleWhois(
             whoisServer(
                 serverName,
                 client.nick,
-                serverName,
-                localClient
+                localClient.nick,
+                serverName
             )
         );
 
@@ -71,7 +73,9 @@ function handleWhois(
             whoisUser(
                 serverName,
                 client.nick,
-                remoteClient
+                remoteClient.nick,
+                remoteClient.user,
+                remoteClient.host || 'localhost'
             )
         );
 
@@ -79,10 +83,10 @@ function handleWhois(
             whoisServer(
                 serverName,
                 client.nick,
+                remoteClient.nick,
                 remoteClient.serverName ||
                 remoteClient.server ||
-                serverName,
-                remoteClient
+                serverName
             )
         );
 
@@ -97,7 +101,7 @@ function handleWhois(
         return;
     }
 
-    // Tuntematon nickname
+    // Nicknamea ei löydy
     client.send(
         noSuchNick(
             serverName,

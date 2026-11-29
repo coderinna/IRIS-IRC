@@ -61,6 +61,7 @@ case 'NICK':
         networkManager
     );
     break;
+
 case 'WHOIS':
     handler(
         client,
@@ -71,6 +72,7 @@ case 'WHOIS':
         serverName
     );
     break;
+    
             case 'USER':
                 handler(
                     client,
