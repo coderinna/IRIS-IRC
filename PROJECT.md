@@ -266,7 +266,7 @@ Channel State Sync tarkoittaa sitä, miten IRC-kanavien tila pidetään yhdenmuk
 
 Tavoitteena on, että kaikki verkon palvelimet ylläpitävät oikeaa tietoa kanavista, niiden jäsenistä, asetuksista ja reitityksestä.
 
-### 10.1. CHANNEL STATE 🟡
+### 10.1. CHANNEL STATE ✅
 
 Channel State = kanavan perustila ja sen synkronointi palvelinten välillä.
 
@@ -278,9 +278,7 @@ Toteutettu ja toimivaksi varmistettu:
 - Channel servers 
 - Channel modes state 
 - CHANnEL_STATE-validointi ja virheenkäsittely on testattu
-
-Toteutettu, mutta vaatii vielä testausta:
-- Channel ownership 🟡 – ownerServerId välittyy CHANNEL_STATE-viestissä ja palautetaan kanavan tilaan, mutta omistajuuden muodostumista ja muuttumista ei ole vielä testattu erillisenä toimintoketjuna iahan kokonaa
+- Channel ownership 
 
 Tulos:
 - IRIS välittää kanavien perustilan ja clientien tilatiedot palvelinten välillä.
@@ -414,12 +412,12 @@ Tulos:
 Channel Routing State = tieto siitä, missä palvelimissa tietty kanava ja sen jäsenet sijaitsevat, jotta kanavaliikenne voidaan reitittää oikeisiin suuntiin.
 
 Toteutettu:
-- Channel state ✅
-- Remote membership ✅
-- Message routing ✅
-- S2S MESSAGE ✅
-Vaatii vielä varmistamista:
+- Channel state 
+- Remote membership 
+- Message routing 
+- S2S MESSAGE 
 
+Vaatii vielä varmistamista:
 - Server information 🟡 – palvelintietojen ja kanavakohtaisen palvelinrakenteen kattava ylläpito ja päivittyminen.
 
 Tulos:
