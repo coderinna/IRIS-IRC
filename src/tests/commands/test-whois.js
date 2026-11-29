@@ -171,6 +171,64 @@ test(
     }
 );
 
+test(
+    'Remote user WHOIS returns 311, 312 and 318',
+    () => {
+        console.log('  WHOIS RemoteAlice');
+
+        const client =
+            createClient('Tester');
+
+        const networkManager = {
+            getClients() {
+                return [
+                    {
+                        nick: 'RemoteAlice',
+                        user: 'remotealice',
+                        host: 'remote.example',
+                        serverName: 'remote.iris.local'
+                    }
+                ];
+            }
+        };
+
+        handleWhois(
+            client,
+            'RemoteAlice',
+            getClientByNick,
+            networkManager,
+            'irc.iris.local'
+        );
+
+        assert.strictEqual(
+            client.sent.length,
+            3,
+            'Remote WHOIS should return exactly 3 numerics'
+        );
+
+        assert.ok(
+            client.sent[0].includes(
+                ' 311 Tester RemoteAlice remotealice remote.example'
+            ),
+            'Remote 311 contains incorrect user information'
+        );
+
+        assert.ok(
+            client.sent[1].includes(
+                ' 312 Tester RemoteAlice remote.iris.local'
+            ),
+            'Remote 312 contains incorrect server information'
+        );
+
+        assert.ok(
+            client.sent[2].includes(
+                ' 318 Tester RemoteAlice '
+            ),
+            'Missing remote 318 RPL_ENDOFWHOIS'
+        );
+    }
+);
+
 console.log('\n========================================');
 console.log(' WHOIS TEST SUMMARY');
 console.log('========================================');
