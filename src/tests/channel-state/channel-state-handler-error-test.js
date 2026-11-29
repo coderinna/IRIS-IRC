@@ -1,10 +1,10 @@
-
 const assert = require('assert');
 const crypto = require('crypto');
 
 const NetworkManager = require('../../s2s/network-manager/network-manager');
 
-const handleChannelState = require('../../s2s/connection/handlers/channel-state');
+const handleChannelState =
+    require('../../s2s/connection/handlers/channel-state');
 
 const {
     encodeChannelState
@@ -61,7 +61,10 @@ function processChannelState(connection, data) {
         payload: encoded.subarray(HEADER_SIZE)
     };
 
-    return handleChannelState(connection, frame);
+    return handleChannelState(
+        connection,
+        frame
+    );
 }
 
 function assertOriginalChannelPreserved(
@@ -136,17 +139,24 @@ function createBaseState() {
         existingClient
     );
 
-    console.log('[PASS] Unknown CHANNEL_STATE member rejected');
-    console.log('[PASS] Existing channel preserved after unknown member');
+    console.log(
+        '[PASS] Unknown CHANNEL_STATE member rejected'
+    );
+
+    console.log(
+        '[PASS] Existing channel preserved after unknown member'
+    );
 }
 
 // TEST 2: Operators ei ole taulukko
+//
+// Tämä virhe havaitaan encodeChannelState()-kerroksessa,
+// koska virheellistä CHANNEL_STATE-viestiä ei saa muodostaa.
 
 {
     const {
         networkManager,
-        existingClient,
-        connection
+        existingClient
     } = createTestEnvironment();
 
     const data = createBaseState();
@@ -156,20 +166,28 @@ function createBaseState() {
         serverId: 'iris-02'
     };
 
-    const result = processChannelState(
-        connection,
-        data
+    assert.throws(
+        () => {
+            encodeChannelState(
+                data,
+                crypto.randomBytes(16)
+            );
+        },
+        /CHANNEL_STATE operators must be an array/
     );
-
-    assert.strictEqual(result, false);
 
     assertOriginalChannelPreserved(
         networkManager,
         existingClient
     );
 
-    console.log('[PASS] Invalid operators field rejected');
-    console.log('[PASS] Existing channel preserved after invalid operators');
+    console.log(
+        '[PASS] Invalid operators field rejected'
+    );
+
+    console.log(
+        '[PASS] Existing channel preserved after invalid operators'
+    );
 }
 
 // TEST 3: Operaattori ei kuulu kanavaan
@@ -202,8 +220,15 @@ function createBaseState() {
         existingClient
     );
 
-    console.log('[PASS] Non-member operator rejected');
-    console.log('[PASS] Existing channel preserved after invalid operator');
+    console.log(
+        '[PASS] Non-member operator rejected'
+    );
+
+    console.log(
+        '[PASS] Existing channel preserved after invalid operator'
+    );
 }
 
-console.log('[IRIS TEST] CHANNEL_STATE HANDLER ERRORS: ALL PASS');
+console.log(
+    '[IRIS TEST] CHANNEL_STATE HANDLER ERRORS: ALL PASS'
+);

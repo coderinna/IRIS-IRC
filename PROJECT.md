@@ -271,14 +271,16 @@ Tavoitteena on, että kaikki verkon palvelimet ylläpitävät oikeaa tietoa kana
 Channel State = kanavan perustila ja sen synkronointi palvelinten välillä.
 
 Toteutettu ja toimivaksi varmistettu:
-- Channel name ✅
-- Initial CHANNEL_STATE sync ✅
-- Reconnect sync ✅
-- CLIENT state sync ✅
+- Channel name 
+- Initial CHANNEL_STATE sync 
+- Reconnect sync 
+- CLIENT state sync 
+- Channel servers 
+- Channel modes state 
+- CHANnEL_STATE-validointi ja virheenkäsittely on testattu
+
 Toteutettu, mutta vaatii vielä testausta:
-- Channel servers 🟡 – servers-rakenne ja CHANNEL_STATE-kuljetus toimivat, mutta palvelinjoukon päivittyminen jäsenmuutosten yhteydessä vaatii testausta.
-- Channel ownership 🟡 – ownerServerId välittyy CHANNEL_STATE-viestissä, mutta omistajan muodostumista ja muuttumista ei ole testattu erikseen.
-- Channel modes state 🟡 – moodit sisältyvät kanavan tilaan, mutta kaikkien moodien synkronointi vaatii lisätestausta.
+- Channel ownership 🟡 – ownerServerId välittyy CHANNEL_STATE-viestissä ja palautetaan kanavan tilaan, mutta omistajuuden muodostumista ja muuttumista ei ole vielä testattu erillisenä toimintoketjuna iahan kokonaa
 
 Tulos:
 - IRIS välittää kanavien perustilan ja clientien tilatiedot palvelinten välillä.
@@ -290,18 +292,19 @@ Tulos:
 Channel Membership = miten käyttäjien jäsenyydet välitetään ja ylläpidetään palvelinten välillä.
 
 Toteutettu ja toimivaksi varmistettu:
-- JOIN state ✅
-- PART state ✅
-- Remote membership ✅
-- Membership propagation ✅
-- Remote-jäsenten näkyminen /NAMES-komennolla ✅
+- JOIN state
+- PART state 
+- Remote membership 
+- Membership propagation 
+- Remote-jäsenten näkyminen /NAMES-komennolla 
+
 Toteutettu, mutta vaatii vielä testausta:
 - Member removal 🟡 – PART toimii ja poistuminen propagoi, mutta reconnectin jälkeen tapahtuvaa jäsenen poistamista ei ole testattu erikseen.
 - Empty channel cleanup 🟡 – remove-client.js ja kanavan cleanup-rakenne ovat olemassa, mutta viimeisen remote-käyttäjän poistumista ja sitä seuraavaa kanavan tyhjentymistä ei ole testattu verkon yli.
 
 Tulos:
 - IRIS välittää JOIN- ja PART-tapahtumat palvelinten välillä.
-- Remote-jäsenyydet näkyvät verkon muilla palvelimilla.
+- Remote-jäsenyydet näkyvät verkon muilla palvelimilla.g
 - Jäsenen poistumisen ja tyhjentyneen kanavan siivoamisen reunatapaukset vaativat vielä testausta.
 
 ### 10.3. CHANNEL LIFECYCLE 🟡
@@ -309,9 +312,10 @@ Tulos:
 Channel Lifecycle = miten kanava syntyy, löytyy ja poistuu IRIS-verkosta.
 
 Toteutettu ja toimivaksi varmistettu:
-- Local channel creation ✅
-- Remote channel creation CHANNEL_STATE-vastaanotossa ✅
-- Channel discovery reconnect recovery -tilanteessa ✅ – reconnect recovery palautti #test-kanavan iris-02-palvelimen NetworkManageriin.
+- Local channel creation 
+- Remote channel creation CHANNEL_STATE-vastaanotossa 
+- Channel discovery reconnect recovery -tilanteessa  – reconnect recovery palautti #test-kanavan iris-02-palvelimen NetworkManageriin.
+
 Toteutettu, mutta vaatii vielä testausta:
 - Channel remove 🟡 – removeChannel() on toteutettu, mutta verkon yli tapahtuvaa kanavan poistamista ei ole testattu.
 - Empty channel cleanup 🟡 – paikallinen cleanup-rakenne on olemassa, mutta viimeisen jäsenen poistumisen jälkeistä kanavan poistamista ei ole testattu usean palvelimen verkossa.
