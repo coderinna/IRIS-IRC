@@ -61,7 +61,16 @@ case 'NICK':
         networkManager
     );
     break;
-
+case 'WHOIS':
+    handler(
+        client,
+        params[0],
+        getClientByNick,
+        getRemoteClientByNick,
+        networkManager,
+        serverName
+    );
+    break;
             case 'USER':
                 handler(
                     client,
