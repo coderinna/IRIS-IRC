@@ -17,21 +17,22 @@
   - [9.3. CLIENT PROPAGATION ✅](#client-propagation-1)
   - [9.4. MESSAGE ROUTING ✅](#message-routing-1)
 - [10. Channel State Sync 🟡](#channel-state-sync)
-  - [10.1. CHANNEL STATE 🟡](#channel-state)
-  - [10.2. CHANNEL MEMBERSHIP](#channel-membership)
+  - [10.1. CHANNEL STATE ✅](#channel-state)
+  - [10.2. CHANNEL MEMBERSHIP 🟡](#channel-membership)
   - [10.3. CHANNEL LIFECYCLE 🟡](#channel-lifecycle)
   - [10.4. CHANNEL MODES 🟡](#channel-modes)
-  - [10.5. CHANNEL TOPIC VALMIS ✅](#channel-topic-valmis)
-  - [10.6. CHANNEL ROUTING STATE](#channel-routing-state)
-- [11. S2S Reliability & Edge Cases 🟡](#s2s-reliability-edge-cases)
-- [12. IRC Client Compatibility & Polish 🟡](#irc-client-compatibility-polish)
-- [13. Authentication & Authorization 🟡](#authentication-authorization)
-  - [13.1. S2S-palvelinten välinen](#s2s-palvelinten-välinen)
-  - [13.2. Vielä toteutettava ja varmistettava](#vielä-toteutettava-ja-varmistettava)
-  - [13.3. IRC-Client Authentication = miten IRC-käyttäjä tunnistautuu IRC-palvelimelle](#irc-client-authentication-miten-irc-käyttäjä-tunnistautuu-irc-palvelimelle)
-  - [13.4. IRC Operator Authentication = miten palvelimen ylläpitäjä tunnistautuu IRC-operaattoriksi](#irc-operator-authentication-miten-palvelimen-ylläpitäjä-tunnistautuu-irc-operaattoriksi)
-  - [13.5. Authorization & Permission Management = Mitä tunnistetut käyttäjät ja palvelimet saavat tehdä IRIS-verkossa](#authorization-permission-management-mitä-tunnistetut-käyttäjät-ja-palvelimet-saavat-tehdä-iris-verkossa)
-  - [13.6. Connection Security = IRC-clientien ja IRIS-palvelinten välisten yhteyksien suojaaminen](#connection-security-irc-clientien-ja-iris-palvelinten-välisten-yhteyksien-suojaaminen)
+  - [10.5. CHANNEL TOPIC Valmis](#channel-topic-valmis)
+  - [10.6. CHANNEL ROUTING STATE 🟡](#channel-routing-state)
+- [11. S2S Reliability  🟡](#s2s-reliability)
+- [12. Authentication & Authorization 🟡](#authentication-authorization)
+  - [12.1. S2S Security](#s2s-security)
+- [13. Kohta	Mitä IRISissä on tehty](#kohta-mitä-irisissä-on-tehty)
+- [14. Osittain toteutettu tai vaatii lisävarmistuksen](#osittain-toteutettu-tai-vaatii-lisävarmistuksen)
+- [15. Vielä tekemättä tai vahvistamatta](#vielä-tekemättä-tai-vahvistamatta)
+  - [15.1. IRC-Client Authentication = miten IRC-käyttäjä tunnistautuu IRC-palvelimelle](#irc-client-authentication-miten-irc-käyttäjä-tunnistautuu-irc-palvelimelle)
+  - [15.2. IRC Operator Authentication (OPIT)= miten palvelimen ylläpitäjä tunnistautuu IRC-operaattoriksi](#irc-operator-authentication-opit-miten-palvelimen-ylläpitäjä-tunnistautuu-irc-operaattoriksi)
+  - [15.3. Authorization & Permission Management = Mitä tunnistetut käyttäjät ja palvelimet saavat tehdä IRIS-verkossa](#authorization-permission-management-mitä-tunnistetut-käyttäjät-ja-palvelimet-saavat-tehdä-iris-verkossa)
+  - [15.4. Connection Security = IRC-clientien ja IRIS-palvelinten välisten yhteyksien suojaaminen](#connection-security-irc-clientien-ja-iris-palvelinten-välisten-yhteyksien-suojaaminen)
 
 <!-- TOC END -->
 ## 1. IRC Server Foundation ✅
@@ -535,7 +536,7 @@ Toteutettu
 - [x] Sync-oikeuden poistamisen vaikutuksen testaaminen aktiivisessa yhteydessä
 - [x] Oikeuksien poistamisen vaikutuksen varmistaminen kaikissa reititys- ja synkronointitoiminnoissa
 
-## Kohta	Mitä IRISissä on tehty
+## 13. Kohta	Mitä IRISissä on tehty
 
 * TLS S2S-yhteyksille	Palvelimen valtuutus tarkistaa TLS-vaatimuksen.
 * Palvelinkohtaiset salaisuudet	TrustRegistry tallentaa palvelimen serverId- ja secret-tiedot.
@@ -551,7 +552,7 @@ Toteutettu
 * Turvallinen asiakasidentiteetti	Asiakkailla on UUID-pohjainen clientId ja palvelinkohtainen identiteetti.
 * Duplikaattiviestien esto on toteutettu yhteyskohtaisella messageIds-Setillä. Sen historia on rajattu maxMessageIds-arvolla, joten kyseessä ei ole rajattomasti kasvava muistirakenne.
 
-## Osittain toteutettu tai vaatii lisävarmistuksen
+## 14. Osittain toteutettu tai vaatii lisävarmistuksen
 
 * TLS-salauksen kattavuus	TLS-vaatimus tarkistetaan valtuutuksessa, mutta koko yhteyden muodostuksen ja sertifikaattien hallinnan kattavuus pitää vielä varmistaa.
 * Replay-hyökkäysten esto	Sekvenssi- ja messageId-tarkistukset ovat olemassa. Viestitunnisteiden historia on kuitenkin yhteyskohtainen ja rajattu.
@@ -561,7 +562,7 @@ Toteutettu
 * Reitityssilmukoiden esto	Ei vielä vahvistettua näyttöä kattavasta toteutuksesta.
 * ID-törmäysten esto	UUID-pohjainen tunnistus on käytössä, mutta törmäysten käsittelyä ei ole erikseen vahvistettu.
 
-## Vielä tekemättä tai vahvistamatta
+## 15. Vielä tekemättä tai vahvistamatta
 
 - Credential management eli keskitetty tunnistetietojen hallinta.
 - Salaisuuksien turvallinen tallennus pysyvästi.
@@ -571,7 +572,7 @@ Toteutettu
 - Turvallisuuslokituksen kattava tarkistus, jotta salaisuudet tai tunnistetiedot eivät vuoda lokeihin.
 - Yksittäisten toimintojen keskitetty valtuutus jokaiselle S2S-kehykselle. authorizeServer() on olemassa, mutta esimerkiksi introduce-, route- ja sync-toimintojen keskitetty tarkistus oli vielä kesken.
 
-### 12.2. IRC-Client Authentication = miten IRC-käyttäjä tunnistautuu IRC-palvelimelle
+### 15.1. IRC-Client Authentication = miten IRC-käyttäjä tunnistautuu IRC-palvelimelle
 
 **Tarkistettavaa ja toteutettavaa:**
 - [ ] IRC PASS -komennon käsittely, jos palvelimella vaaditaan salasana
@@ -583,7 +584,7 @@ Toteutettu
 - [ ] Yhteensopivuus käytettävien IRC-clientien kanssa
 - [ ] Mahdollinen SASL-tuki erillisenä laajennuksena
 
-### 12.3. IRC Operator Authentication (OPIT)= miten palvelimen ylläpitäjä tunnistautuu IRC-operaattoriksi
+### 15.2. IRC Operator Authentication (OPIT)= miten palvelimen ylläpitäjä tunnistautuu IRC-operaattoriksi
 
 **Tarkistettavaa ja toteutettavaa:**
 - [ ] OPER-komennon toteutus
@@ -594,7 +595,7 @@ Toteutettu
 - [ ] Operaattorioikeuksien poistaminen
 - [ ] Operaattorin oikeuksien tarkistus komentojen yhteydessä
 
-### 12.4. Authorization & Permission Management = Mitä tunnistetut käyttäjät ja palvelimet saavat tehdä IRIS-verkossa
+### 15.3. Authorization & Permission Management = Mitä tunnistetut käyttäjät ja palvelimet saavat tehdä IRIS-verkossa
 
 **Tarkistettavaa ja toteutettavaa:**
 - [ ] IRC-käyttäjien oikeuksien tarkistus
@@ -608,7 +609,7 @@ Toteutettu
 - [ ] Palvelinten välisten komentojen ja tapahtumien valtuutus
 - [ ] Luvattomien toimintojen hylkääminen
 
-### 12.5. Connection Security = IRC-clientien ja IRIS-palvelinten välisten yhteyksien suojaaminen
+### 15.4. Connection Security = IRC-clientien ja IRIS-palvelinten välisten yhteyksien suojaaminen
 
 Connection Security = IRC-clientien ja IRIS-palvelinten välisten yhteyksien suojaaminen.
 
