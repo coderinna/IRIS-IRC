@@ -14,6 +14,7 @@ const handleMode = require('./mode');
 const handleWho = require('./who');
 const handleNames = require('./names');
 const handleTopic = require('./topic');
+const handleWhois = require('./whois');
 
 const commands = {
     STATS: handleStats,
@@ -28,6 +29,7 @@ const commands = {
     QUIT: handleQuit,
     MODE: handleMode,
     WHO: handleWho,
+    WHOIS: handleWhois,
     NOTICE: handleNotice,
     NAMES: handleNames,
     TOPIC: handleTopic,
