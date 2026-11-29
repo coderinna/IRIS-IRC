@@ -37,7 +37,9 @@ function getClientByNick(target) {
     if (target.toLowerCase() === 'alice') {
         return {
             nick: 'Alice',
-            user: 'alice'
+            user: 'alice',
+            host: 'localhost',
+            serverName: 'irc.iris.local'
         };
     }
 
@@ -60,6 +62,7 @@ test(
             client,
             'Alice',
             getClientByNick,
+            () => null,
             null,
             'irc.iris.local'
         );
@@ -115,6 +118,7 @@ test(
             client,
             'UnknownNick',
             getClientByNick,
+            () => null,
             null,
             'irc.iris.local'
         );
@@ -146,6 +150,7 @@ test(
             client,
             'aLiCe',
             getClientByNick,
+            () => null,
             null,
             'irc.iris.local'
         );
@@ -192,10 +197,22 @@ test(
             }
         };
 
+        const getRemoteClientByNick = target => {
+            return networkManager
+                .getClients()
+                .find(
+                    remoteClient =>
+                        remoteClient.nick &&
+                        remoteClient.nick.toLowerCase() ===
+                        target.toLowerCase()
+                );
+        };
+
         handleWhois(
             client,
             'RemoteAlice',
             getClientByNick,
+            getRemoteClientByNick,
             networkManager,
             'irc.iris.local'
         );
@@ -232,9 +249,11 @@ test(
 console.log('\n========================================');
 console.log(' WHOIS TEST SUMMARY');
 console.log('========================================');
+
 console.log(`Passed: ${passed}`);
 console.log(`Failed: ${failed}`);
 console.log(`Total:  ${passed + failed}`);
+
 console.log('========================================');
 
 if (failed > 0) {

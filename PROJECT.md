@@ -101,7 +101,7 @@ Rakennettiin S2S-yhteyksien elinkaari ja palvelinten välinen kättely.
 
 ## 5. S2S Security Hardening ✅
 
-Tässä tehtiin se iso security/hardening-vaihe 🔐.
+Tässä tehtiin se iso security/hardening-vaihe .
 
 **Toteutettu:**
 - Authentication validation

@@ -16,6 +16,7 @@ function handleWhois(
     client,
     target,
     getClientByNick,
+    getRemoteClientByNick,
     networkManager,
     serverName
 ) {
@@ -23,7 +24,6 @@ function handleWhois(
         return;
     }
 
-    // Paikallinen client
     const localClient =
         getClientByNick(target);
 
@@ -34,7 +34,7 @@ function handleWhois(
                 client.nick,
                 localClient.nick,
                 localClient.user,
-                'localhost'
+                localClient.host || 'localhost'
             )
         );
 
@@ -43,6 +43,7 @@ function handleWhois(
                 serverName,
                 client.nick,
                 localClient.nick,
+                localClient.serverName ||
                 serverName
             )
         );
@@ -58,15 +59,8 @@ function handleWhois(
         return;
     }
 
-    // Remote client
     const remoteClient =
-        networkManager?.getClients()
-            .find(
-                remote =>
-                    remote.nick &&
-                    remote.nick.toLowerCase() ===
-                    target.toLowerCase()
-            );
+        getRemoteClientByNick?.(target);
 
     if (remoteClient) {
         client.send(
@@ -101,7 +95,6 @@ function handleWhois(
         return;
     }
 
-    // Nicknamea ei löydy
     client.send(
         noSuchNick(
             serverName,
