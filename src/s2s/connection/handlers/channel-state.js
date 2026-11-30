@@ -33,11 +33,18 @@ module.exports = function handleChannelState(
                 member.clientId
             );
 
-            if (!remoteClient) {
-                throw new Error(
-                    `CHANNEL_STATE unknown client ${member.clientId} server=${member.serverId}`
-                );
-            }
+if (!remoteClient) {
+    console.error(
+        `[IRIS DEBUG] CHANNEL_STATE UNKNOWN CLIENT ` +
+        `local=${connection.manager.serverId} ` +
+        `remote=${connection.remote?.serverId} ` +
+        `client=${member.serverId}:${member.clientId}`
+    );
+
+    throw new Error(
+        `CHANNEL_STATE unknown client ${member.clientId} server=${member.serverId}`
+    );
+}
 
             return remoteClient;
         });

@@ -180,6 +180,30 @@ this.receiveSequence = 0n;
     }
 
 setupSocket() {
+    const originalDestroy =
+        this.socket.destroy.bind(this.socket);
+
+    this.socket.destroy = (...args) => {
+        console.error(
+            '[IRIS DEBUG] SOCKET DESTROY',
+            JSON.stringify({
+                local: this.manager?.serverId || this.serverId,
+                remote: this.remote?.serverId || 'unknown',
+                state: this.state,
+                authenticated: this.authenticated,
+                destroyed: this.socket.destroyed
+            })
+        );
+
+        console.error(
+            new Error(
+                '[IRIS DEBUG] socket.destroy() call stack'
+            ).stack
+        );
+
+        return originalDestroy(...args);
+    };
+
     transport.setupSocket(this);
 }
 

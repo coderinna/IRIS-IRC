@@ -22,6 +22,30 @@ Yhteys palautuu
 Heartbeat / Ping timeout
 - Testataan tilanne, jossa palvelin ei enää vastaa heartbeat-viesteihin.
 - Varmistetaan, että yhteys suljetaan aikakatkaisun jälkeen.
+
+
+Tämänhetkinen tila
+Recovery 1:
+
+☑ crash detection
+☑ connection cleanup
+☑ server offline
+☑ client cleanup
+☑ remote registry cleanup
+☑ channel cleanup
+☑ restart
+☑ reconnect
+☑ authentication
+☑ channel resync  
+
+Recovery 2:
+
+☑ iris-02 crash detection molemmissa naapureissa
+☑ connection cleanup molemmissa
+☑ client cleanup molemmissa
+☐ iris-02 restart recovery loppuun
+☐ reconnect/resync loppuun
+☐ heartbeat timeout -testi
 */
 
 
