@@ -1,6 +1,6 @@
 
 // src/s2s/manager/server/registerIntroducedServer.js
-
+const { STATES } = require('../../connection/states.js');
 
 module.exports = function registerIntroducedServer(
     manager,
@@ -43,35 +43,43 @@ module.exports = function registerIntroducedServer(
             server.serverId
         );
 
-    if (existing) {
-        if (
-            existing.connection &&
-            existing.connection !== connection
-        ) {
-            console.error(
-                `[IRIS] Server collision: ${server.serverId}`
-            );
 
-            return false;
-        }
+if (existing) {
+    const previousConnection =
+        existing.connection;
 
-        manager.networkManager.setConnection(
-            server.serverId,
-            connection
+    const previousConnectionActive =
+        previousConnection &&
+        previousConnection !== connection &&
+        previousConnection.state === STATES.CONNECTED &&
+        previousConnection.socket &&
+        !previousConnection.socket.destroyed;
+
+    if (previousConnectionActive) {
+        console.error(
+            `[IRIS] Server collision: ${server.serverId}`
         );
 
-        manager.networkManager.setStatus(
-            server.serverId,
-            'online'
-        );
-
-        console.log(
-            `[IRIS] Server reconnected: ` +
-            `${server.serverId}`
-        );
-
-        return true;
+        return false;
     }
+
+    manager.networkManager.setConnection(
+        server.serverId,
+        connection
+    );
+
+    manager.networkManager.setStatus(
+        server.serverId,
+        'online'
+    );
+
+    console.log(
+        `[IRIS] Server reconnected: ${server.serverId}`
+    );
+
+    return true;
+}
+
 
     const entry =
         manager.networkManager.addServer({

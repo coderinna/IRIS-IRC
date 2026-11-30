@@ -24,74 +24,29 @@ Heartbeat / Ping timeout
 - Varmistetaan, että yhteys suljetaan aikakatkaisun jälkeen.
 
 
-Tämänhetkinen tila
-Recovery 1:
-
-☑ crash detection
-☑ connection cleanup
-☑ server offline
-☑ client cleanup
-☑ remote registry cleanup
-☑ channel cleanup
-☑ restart
-☑ reconnect
-☑ authentication
-☑ channel resync  
-
-Recovery 2:
-
-☑ iris-02 crash detection molemmissa naapureissa
-☑ connection cleanup molemmissa
-☑ client cleanup molemmissa
-☐ iris-02 restart recovery loppuun
-☐ reconnect/resync loppuun
-☐ heartbeat timeout -testi
-
-Debug teki tehtävänsä. Syy: varsinainen katkaisu: handleServer() → server collision → socket.destroy()
-Tämä on ratkaiseva kohta:
-[IRIS] Server collision: iris-03
-[IRIS] ✓ CONNECTED iris-02
-[IRIS] Invalid SERVER: IRIS SERVER introduction rejected: iris-03
-
-Ja heti perään:
-at handleServer (.../handlers/server.js:104:27)
-
-Eli yhteyttä ei katkaise CLIENT, CHANNEL_STATE, ACK eikä heartbeat.
-SERVER-handshake/recovery hylätään server collisionin takia ja handleServer.js:104 tekee socket.destroy().
-
-
-korjataan tämä niin, että normaali reconnect ei tulkita server-identiteetin collisioniksi, 
-mutta oikea samanaikainen identiteettikonflikti pysyy edelleen suojattuna
-
-registerIntroducedServer() tulkitsee minkä tahansa olemassa olevan serverimerkinnän collisioniksi.
-
-tapahtumaketju on:
-iris-02 yhteys katkeaa
-        ↓
-iris-01 unregisterRemoteServer()
-        ↓
-iris-02 jää NetworkManageriin
-connection = null
-status = offline
-        ↓
-iris-02 käynnistyy uudelleen
-        ↓
-SERVER iris-02
-        ↓
-registerIntroducedServer()
-        ↓
-getServer("iris-02") → löytyy
-        ↓
-Server collision
-        ↓
-socket.destroy()
-        ↓
-iris-01 ↔ iris-02 TCP-yhteys katoaa
-        ↓
-CHANNEL_STATE ei voi enää palauttaa tilaa
-
-kORJAttu: src/s2s/manager/server/registerIntroducedServer.js
-iris-02 pääsi takaisin verkkoon ja kanavatila saatiin resynkronoitua. 
+Recovery 1 + Recovery 2 läpäisty
+Recovery 1 – iris-03 kaatuu
+- ☑ Crash detection
+- ☑ Connection cleanup
+- ☑ Server offline
+- ☑ Client cleanup
+- ☑ Remote registry cleanup
+- ☑ Channel cleanup
+- ☑ Restart
+- ☑ Reconnect
+- ☑ Authentication
+- ☑ Channel resync
+Recovery 2 – iris-02 kaatuu
+- ☑ Crash detection molemmissa naapureissa
+- ☑ Connection cleanup molemmissa
+- ☑ Client cleanup molemmissa
+- ☑ Remote registry cleanup molemmissa
+- ☑ Channel cleanup molemmissa
+- ☑ Restart
+- ☑ Reconnect molempiin naapureihin
+- ☑ Authentication
+- ☑ Channel resync
+- ☑ Kaikkien kolmen palvelimen aktiivisen tilan tarkistus
 
 
 
@@ -442,68 +397,78 @@ async function runWorker() {
         return true;
     }
 
-    /*
-     * Build the same transitive test state used by the
-     * existing three-server integration test.
-     *
-     * The TCP connections themselves remain real.
-     */
-    function seedRemoteClients() {
-        for (const server of SERVERS) {
-            if (server.serverId === serverId) {
-                continue;
-            }
+ 
+function seedRemoteClients() {
+    for (const server of SERVERS) {
+        if (server.serverId === serverId) {
+            continue;
+        }
 
-            const nextHop =
-                serverId === 'iris-02'
-                    ? server.serverId
-                    : 'iris-02';
+        const nextHop =
+            serverId === 'iris-02'
+                ? server.serverId
+                : 'iris-02';
 
-            const connection =
-                findConnection(
-                    nextHop
-                );
+        const connection =
+            findConnection(nextHop);
 
-            if (!connection) {
-                throw new Error(
-                    `Missing TCP route from ${serverId} ` +
-                    `to ${server.serverId}`
-                );
-            }
+        if (!connection) {
+            throw new Error(
+                `Missing TCP route from ${serverId} ` +
+                `to ${server.serverId}`
+            );
+        }
 
-            const existing =
-                networkManager.getClient(
-                    server.serverId,
-                    server.clientId
-                );
+        let existing =
+            networkManager.getClient(
+                server.serverId,
+                server.clientId
+            );
 
-            if (existing) {
-                existing.connection =
-                    connection;
+        if (existing) {
+            existing.connection = connection;
+        } else {
+            existing =
+                networkManager.addClient({
+                    clientId: server.clientId,
+                    serverId: server.serverId,
+                    nick: server.nick,
+                    user: server.nick.toLowerCase(),
+                    host: 'localhost',
+                    connection
+                });
+        }
 
-                continue;
-            }
+        const registered =
+            manager.remoteClients.get(
+                server.serverId,
+                server.clientId
+            );
 
-            networkManager.addClient({
-                clientId:
-                    server.clientId,
-
-                serverId:
-                    server.serverId,
-
-                nick:
-                    server.nick,
-
-                user:
-                    server.nick.toLowerCase(),
-
-                host:
-                    'localhost',
-
+        if (registered) {
+            manager.remoteClients.update(
+                server.serverId,
+                server.clientId,
+                {
+                    nick: server.nick,
+                    user: server.nick.toLowerCase(),
+                    host: 'localhost',
+                    connection
+                }
+            );
+        } else {
+            manager.remoteClients.register({
+                clientId: server.clientId,
+                serverId: server.serverId,
+                nick: server.nick,
+                user: server.nick.toLowerCase(),
+                host: 'localhost',
                 connection
             });
         }
     }
+}
+
 
     function sendChannelState() {
         for (const server of SERVERS) {

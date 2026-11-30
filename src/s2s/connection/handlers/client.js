@@ -95,13 +95,6 @@ if (existingRemoteClient) {
 }
 
         console.log(
-            `[IRIS] CLIENT REGISTERED ` +
-            `clientId=${remoteClient.clientId} ` +
-            `nick=${remoteClient.nick} ` +
-            `serverId=${remoteClient.serverId}`
-        );
-
-        console.log(
             `[IRIS] ← CLIENT ` +
             `${client.serverId}:` +
             `${client.clientId} ` +
@@ -112,62 +105,63 @@ if (existingRemoteClient) {
          * Forward CLIENT to every other connected
          * S2S link, except the link it came from.
          */
-
-        for (
-            const nextConnection
-            of connection.manager.connections
-        ) {
-            if (
-                nextConnection === connection
+        if (isNewClient) {
+            for (
+                const nextConnection
+                of connection.manager.connections
             ) {
-                continue;
-            }
+                if (
+                    nextConnection === connection
+                ) {
+                    continue;
+                }
 
-            if (
-                nextConnection.state !==
-                'connected'
-            ) {
-                continue;
-            }
+                if (
+                    nextConnection.state !==
+                    'connected'
+                ) {
+                    continue;
+                }
 
-            const messageId =
-                crypto.randomBytes(16);
+                const messageId =
+                    crypto.randomBytes(16);
 
-            const sequence =
-                nextConnection.nextSendSequence();
+                const sequence =
+                    nextConnection.nextSendSequence();
 
-            const nextFrame =
-                encodeClient(
-                    {
-                        clientId:
-                            client.clientId,
+                const nextFrame =
+                    encodeClient(
+                        {
+                            clientId:
+                                client.clientId,
 
-                        nick:
-                            client.nick,
+                            nick:
+                                client.nick,
 
-                        user:
-                            client.user || '',
+                            user:
+                                client.user || '',
 
-                        host:
-                            client.host || '',
+                            host:
+                                client.host || '',
 
-                        serverId:
-                            client.serverId
-                    },
-                    messageId,
-                    sequence
+                            serverId:
+                                client.serverId
+                        },
+                        messageId,
+                        sequence
+                    );
+
+                nextConnection.sendTrackedFrame(
+                    nextFrame,
+                    messageId
                 );
 
-            nextConnection.sendTrackedFrame(
-                nextFrame,
-                messageId
-            );
-
-            console.log(
-                `[IRIS] → CLIENT ` +
-                `${client.nick} ` +
-                `via ${nextConnection.remote?.serverId}`
-            );
+                console.log(
+                    `[IRIS] → CLIENT ` +
+                    `${client.nick} ` +
+                    `via ${nextConnection.remote?.serverId}`
+                );
+            }
         }
 
         return true;
