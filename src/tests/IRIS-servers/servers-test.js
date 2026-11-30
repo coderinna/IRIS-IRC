@@ -19,12 +19,12 @@ Yhteys palautuu
 - Muodostetaan TCP-S2S-yhteys uudelleen.
 - Tarkistetaan tunnistautuminen ja kanavatilan uudelleensynkronointi.
 
-Heartbeat / Ping timeout
+Heartbeat / Ping timeout KESKEN
 - Testataan tilanne, jossa palvelin ei enää vastaa heartbeat-viesteihin.
 - Varmistetaan, että yhteys suljetaan aikakatkaisun jälkeen.
 
-
-Recovery 1 + Recovery 2 läpäisty
+# Läpäisty
+ Recovery 1 + Recovery 2
 Recovery 1 – iris-03 kaatuu
 - ☑ Crash detection
 - ☑ Connection cleanup
@@ -48,7 +48,10 @@ Recovery 2 – iris-02 kaatuu
 - ☑ Channel resync
 - ☑ Kaikkien kolmen palvelimen aktiivisen tilan tarkistus
 
-
+Yhteys palautuu
+- iris-03 käynnistettiin uudelleen ja yhdistettiin takaisin iris-02-palvelimeen.
+-iris-02 käynnistettiin uudelleen ja yhdistettiin takaisin sekä iris-01- että iris-03-palvelimiin.
+ -Molemmissa tapauksissa yhteydet palautuivat, tunnistautuminen onnistui ja kanavatila synkronoitiin uudelleen.
 
 */
 
