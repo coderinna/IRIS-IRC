@@ -46,6 +46,55 @@ Recovery 2:
 ☐ iris-02 restart recovery loppuun
 ☐ reconnect/resync loppuun
 ☐ heartbeat timeout -testi
+
+Debug teki tehtävänsä. Syy: varsinainen katkaisu: handleServer() → server collision → socket.destroy()
+Tämä on ratkaiseva kohta:
+[IRIS] Server collision: iris-03
+[IRIS] ✓ CONNECTED iris-02
+[IRIS] Invalid SERVER: IRIS SERVER introduction rejected: iris-03
+
+Ja heti perään:
+at handleServer (.../handlers/server.js:104:27)
+
+Eli yhteyttä ei katkaise CLIENT, CHANNEL_STATE, ACK eikä heartbeat.
+SERVER-handshake/recovery hylätään server collisionin takia ja handleServer.js:104 tekee socket.destroy().
+
+
+korjataan tämä niin, että normaali reconnect ei tulkita server-identiteetin collisioniksi, 
+mutta oikea samanaikainen identiteettikonflikti pysyy edelleen suojattuna
+
+registerIntroducedServer() tulkitsee minkä tahansa olemassa olevan serverimerkinnän collisioniksi.
+
+tapahtumaketju on:
+iris-02 yhteys katkeaa
+        ↓
+iris-01 unregisterRemoteServer()
+        ↓
+iris-02 jää NetworkManageriin
+connection = null
+status = offline
+        ↓
+iris-02 käynnistyy uudelleen
+        ↓
+SERVER iris-02
+        ↓
+registerIntroducedServer()
+        ↓
+getServer("iris-02") → löytyy
+        ↓
+Server collision
+        ↓
+socket.destroy()
+        ↓
+iris-01 ↔ iris-02 TCP-yhteys katoaa
+        ↓
+CHANNEL_STATE ei voi enää palauttaa tilaa
+
+kORJAttu: src/s2s/manager/server/registerIntroducedServer.js
+iris-02 pääsi takaisin verkkoon ja kanavatila saatiin resynkronoitua. 
+
+
+
 */
 
 
