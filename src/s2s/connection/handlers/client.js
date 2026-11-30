@@ -27,27 +27,72 @@ module.exports = function handleClient(
             );
         }
 
-        const remoteClient =
-            connection.manager.remoteClients.register({
-                clientId: client.clientId,
-                serverId: client.serverId,
-                nick: client.nick,
-                user: client.user || '',
-                host: client.host || '',
-                connection
-            });
+const existingRemoteClient =
+    connection.manager.remoteClients.get(
+        client.serverId,
+        client.clientId
+    );
 
-            console.log(
+console.log(
     `⚠️ [IRIS DEBUG] CLIENT SOURCE ` +
     `remote=${connection.remote?.serverId} ` +
     `client=${client.serverId}:${client.clientId} ` +
     `nick=${client.nick}`
 );
 
+let remoteClient;
+let isNewClient = false;
 
-        connection.manager.networkManager.addClient(
-            remoteClient
+if (existingRemoteClient) {
+    if (
+        existingRemoteClient.connection !== connection
+    ) {
+        throw new Error(
+            `Remote client identity collision: ` +
+            `${client.serverId}:${client.clientId}`
         );
+    }
+
+    remoteClient =
+        connection.manager.remoteClients.update(
+            client.serverId,
+            client.clientId,
+            {
+                nick: client.nick,
+                user: client.user || '',
+                host: client.host || '',
+                connection
+            }
+        );
+
+    console.log(
+        `[IRIS] CLIENT already known ` +
+        `${client.serverId}:${client.clientId}`
+    );
+} else {
+    remoteClient =
+        connection.manager.remoteClients.register({
+            clientId: client.clientId,
+            serverId: client.serverId,
+            nick: client.nick,
+            user: client.user || '',
+            host: client.host || '',
+            connection
+        });
+
+    connection.manager.networkManager.addClient(
+        remoteClient
+    );
+
+    isNewClient = true;
+
+    console.log(
+        `[IRIS] CLIENT REGISTERED ` +
+        `clientId=${remoteClient.clientId} ` +
+        `nick=${remoteClient.nick} ` +
+        `serverId=${remoteClient.serverId}`
+    );
+}
 
         console.log(
             `[IRIS] CLIENT REGISTERED ` +

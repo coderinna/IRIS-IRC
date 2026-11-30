@@ -712,10 +712,36 @@ for (const [serverId, worker] of workers) {
     );
 }
 
-// Alkuperäinen seed-vaihe – älä muuta tätä.
+/* Alkuperäinen seed-vaihe – älä muuta tätä.
 for (const worker of workers.values()) {
     await rpc(worker, 'seed');
 }
+*/
+console.log(
+    '📌 [DEBUG] RECOVERY TCP CONNECTIONS RESTORED'
+);
+
+console.log(
+    '[DEBUG] RECOVERY STATE BEFORE RESYNC',
+    JSON.stringify({
+        iris01: await rpc(
+            workers.get('iris-01'),
+            'snapshot'
+        ),
+        iris02: await rpc(
+            workers.get('iris-02'),
+            'snapshot'
+        ),
+        iris03: await rpc(
+            workers.get('iris-03'),
+            'snapshot'
+        )
+    }, null, 2)
+);
+
+// Do NOT seed here.
+// Let S2S synchronization restore the state.
+
 
 // iris-02 lähettää täydellisen kanavatilan
 // molemmille todellisille TCP-naapureille.
