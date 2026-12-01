@@ -15,6 +15,8 @@ IRIS Internet Reley Chat Daemon
   <code>IRC CLIENT → IRIS IRCd → IRIS S2S NETWORK</code>
 </p>
 
+1,1.2026: note: refaktroi S2S connection pienempii taas paisunu liikaa , samoin usemapi testi kaipaa komponentteihin napostelua.
+
 ---
 
 IRIS on alusta asti itse kehitetty **Node.js**-pohjainen **IRC-palvelinohjelmisto eli IRCd**, jonka tavoitteena on yhdistää perinteisen IRC:n kevyt ja laajasti tuettu asiakasrajapinta modernimpaan meidän omaamme hajautettuun palvelinarkkitehtuuriin.
