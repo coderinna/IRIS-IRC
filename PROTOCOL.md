@@ -1,38 +1,17 @@
 
+**iris käyttää tällä hetkellä protocolla v1 versiota, ei projektissa myös olevaa v2 versiota vielä**.
+
 # IRIS IRC Protokolla
 
-**IRIS-protokolla** on IRIS IRC:tä varten suunniteltu palvelinten välinen protokolla.
-
-**iris käyttää tällä hetkellä protocolla v1 versiota, ei projektissa myös olevaa v2 versiota vielä**.
+**IRIS-protokolla** on IRIS IRC:tä varten suunniteltu palvelinten välinen protokolla, 
+joka rakentuu rakenteisten **binäärikehysten** ja eksplisiittisten protokollatilojen ympärille.
 
 **IRIS-S2S-protokolla** on IRIS IRC:tä varten suunniteltu palvelinten välinen protokolla, **ei** IRC-clientin protokolla..
 
 Sen tarkoituksena on tarjota selkeä perusta itsenäisten IRIS-palvelinten väliselle kommunikaatiolle 
 ja samalla mahdollistaa protokollan kehittäminen riippumatta perinteisen IRC-client-protokollan rajoituksista.
 
-IRIS rakentuu rakenteisten **binäärikehysten** ja eksplisiittisten protokollatilojen ympärille.
 
-Nykyisiä protokollan konsepteja ovat muun muassa:
-
-* binäärinen framing
-* tyypitetyt viestit
-* TLV-pohjaiset kentät
-* message ID:t
-* sequence numerot
-* ACK-kuittaukset
-* handshake-tilat
-* palvelinten autentikointi
-* palvelinten identifiointi
-* capability-neuvottelu
-* yhteyden elinkaaren hallinta
-* heartbeat
-* duplicate protection
-* rate limiting
-* state validation
-* protokollakäsittelijät
-* transport-abstraktio
-
-Protokolla on **tarkoituksella** erotettu käyttäjien käyttämästä IRC-protokollasta.
 =======
 
 | Ominaisuus | Arvo |
@@ -123,4 +102,3 @@ Protokolla on **tarkoituksella** erotettu käyttäjien käyttämästä IRC-proto
              └────────────────────────────┘
 
 ```
->>>>>>> backup/remote-main-before-push
