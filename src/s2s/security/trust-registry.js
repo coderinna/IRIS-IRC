@@ -1,4 +1,5 @@
-const crypto = require('crypto');
+
+const verifyServerSecret = require('./helpers/verify-server-secret.js');
 
 class TrustRegistry {
     constructor() {
@@ -60,32 +61,13 @@ class TrustRegistry {
         return server.permissions[permission] === true;
     }
 
-    verifySecret(serverId, receivedSecret) {
-        const server = this.getServer(serverId);
-
-        if (!server || typeof receivedSecret !== 'string') {
-            return false;
-        }
-
-        const expected = Buffer.from(
-            server.secret,
-            'utf8'
-        );
-
-        const received = Buffer.from(
-            receivedSecret,
-            'utf8'
-        );
-
-        if (expected.length !== received.length) {
-            return false;
-        }
-
-        return crypto.timingSafeEqual(
-            expected,
-            received
-        );
-    }
+verifySecret(serverId, receivedSecret) {
+    return verifyServerSecret(
+        this,
+        serverId,
+        receivedSecret
+    );
+}
 }
 
 module.exports = TrustRegistry;
