@@ -1,5 +1,6 @@
 // src/channel/index.js
 const addChannelClient = require('./helpers/add-channel-client');
+const removeChannelClient = require('./helpers/remove-channel-client');
 
 class Channel {
     constructor(name, ownerServerId = null) {
@@ -67,26 +68,7 @@ getOperators() {
 }
 
 removeClient(client) {
-    if (!this.clients.has(client)) {
-        return false;
-    }
-
-    this.clients.delete(client);
-    client.channels.delete(this);
-
-    if (client.serverId) {
-        const hasServerMembers =
-            [...this.clients].some(
-                member =>
-                    member.serverId === client.serverId
-            );
-
-        if (!hasServerMembers) {
-            this.servers.delete(client.serverId);
-        }
-    }
-
-    return true;
+    return removeChannelClient(this, client);
 }
 
     hasClient(client) {
