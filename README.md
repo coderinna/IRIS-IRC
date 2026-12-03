@@ -18,19 +18,21 @@ IRIS Internet Reley Chat Daemon
 1,1.2026: note: refaktroi S2S connection pienempii taas paisunu liikaa , samoin usemapi testi kaipaa komponentteihin napostelua.
 
 ---
+IRIS on alusta asti itse kehitetty **Node.js-pohjainen IRC-palvelinohjelmisto (IRCd)**. Sen lähtökohtana on yhdistää perinteisen IRC:n kevyt ja laajasti tuettu asiakasrajapinta moderniin, IRISiä varten suunniteltuun hajautettuun palvelinarkkitehtuuriin.
 
-IRIS on alusta asti itse kehitetty **Node.js**-pohjainen **IRC-palvelinohjelmisto eli IRCd**, jonka tavoitteena on yhdistää perinteisen IRC:n kevyt ja laajasti tuettu asiakasrajapinta modernimpaan meidän omaamme hajautettuun palvelinarkkitehtuuriin.
+IRC toimii IRISissä ensisijaisesti **asiakasrajapintana**. Tämän ansiosta olemassa olevat IRC-asiakasohjelmat, kuten **irssi, WeeChat ja HexChat**, voivat muodostaa yhteyden IRIS-palvelimeen ilman, että niiden tarvitsee ymmärtää IRISin palvelinten välistä verkkokerrosta.
 
-IRC-protokolla toimii IRISissä asiakasrajapintana, jonka ansiosta olemassa olevat IRC-asiakasohjelmat, kuten irssi, WeeChat ja HexChat, voivat muodostaa yhteyden IRIS-palvelimeen.
+Palvelinten välinen liikenne on puolestaan erotettu perinteisestä IRC-protokollasta. IRIS käyttää siihen tarkoitukseen itse suunniteltua **IRIS-S2S-protokollaa**, joka muodostaa palvelinten välisen hajautetun viestintä- ja verkkokerroksen.
 
-IRIS palvelinten välinen liikenne ei kuitenkaan perustu perinteiseen IRC-palvelinten väliseen protokollaan. IRIS käyttää tähän tarkoitukseen projektia varten suunniteltua **IRIS-S2S-protokollaansa**, joka muodostaa palvelinten välisen **hajautetunverkon S2S-viestintäkerroksen**.
+Arkkitehtuuri jakaa järjestelmän näin:
 
-Tämän rakenteen ansiosta IRIS erottaa toisistaan kaksi eri käyttötarkoitusta:
+- **IRC** – yhteensopiva ja kevyt asiakasrajapinta.
+- **IRIS-S2S** – palvelinten välinen hajautettu viestintäkerros.
+- **IRIS** – näiden ympärille rakennettu IRC-palvelinohjelmisto ja verkkologiikka.
 
-* IRC toimii ulospäin tuttuna ja kevyenä asiakasrajapintana.
-* IRIS-S2S vastaa palvelinten välisestä hajautetusta tiedonsiirrosta ja verkon toiminnasta.
+Tämän erottelun ansiosta IRIS voi säilyttää IRC:n pitkään kehittyneen asiakasekosysteemin ja samalla kehittää palvelinten välistä verkkokerrosta itsenäisesti.
 
-Näin IRIS voi säilyttää IRC:n pitkään kehittyneen client-ekosysteemin ja keveyden, samalla kun palvelinten välinen verkkokerros voidaan suunnitella IRIS:n omien hajautetun verkon tarpeiden mukaisesti ja voidaan **räätälöidä mieleiseksi**.
+IRIS-S2S:ää ei siten ole sidottu perinteisen IRC:n palvelinten välisen protokollan rakenteeseen, vaan se voidaan suunnitella **IRISin omien hajautetun verkon, tiedonsiirron, tilan synkronoinnin ja verkkoturvallisuuden tarpeiden ympärille**.
 
 ## Arkkitehtuuri
 
@@ -104,7 +106,7 @@ Näin IRIS voi säilyttää IRC:n pitkään kehittyneen client-ekosysteemin ja k
 │                                              │ Capability negotiation     │    │
 │                                              │ Sync / Routing             │    │
 │                                              └──────────────┬────────────
-=======┘    │
+|                                                             │                 |
 └─────────────────────────────────────────────────────────────┼────────────────┘
                                                               │
                                                               │ IRIS Protocol
@@ -141,4 +143,4 @@ Näin IRIS voi säilyttää IRC:n pitkään kehittyneen client-ekosysteemin ja k
 ```
 ## LISENSSI
 
-- [LICENSE](./LICENSE)
+- [LICENSE](./LICENSE.md)
