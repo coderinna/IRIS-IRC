@@ -1,43 +1,15 @@
 
 const verifyServerSecret = require('./helpers/verify-server-secret.js');
+const addServer = require('./helpers/add-server.js');
 
 class TrustRegistry {
     constructor() {
         this.servers = new Map();
     }
 
-    addServer({
-        serverId,
-        secret,
-        permissions = {}
-    }) {
-        if (!serverId || typeof serverId !== 'string') {
-            throw new Error('Invalid server ID');
-        }
-
-        if (!secret || typeof secret !== 'string') {
-            throw new Error('Invalid server secret');
-        }
-
-        if (this.servers.has(serverId)) {
-            throw new Error(
-                `Server already trusted: ${serverId}`
-            );
-        }
-
-        this.servers.set(serverId, {
-            serverId,
-            secret,
-            permissions: {
-                connect: permissions.connect ?? true,
-                introduce: permissions.introduce ?? false,
-                route: permissions.route ?? true,
-                sync: permissions.sync ?? true
-            }
-        });
-
-        return true;
-    }
+  addServer(options) {
+    return addServer(this, options);
+}
 
     removeServer(serverId) {
         return this.servers.delete(serverId);
