@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const EventLog = require('../event-log');
+const EventLog = require('../event-log/event-log');
 const RecoveryManager = require('../recovery-manager');
 
 test('RecoveryManager creates a request for missing events', () => {

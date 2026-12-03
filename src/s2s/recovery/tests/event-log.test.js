@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const EventLog = require('../event-log');
+const EventLog = require('../event-log/event-log');
 
 test('EventLog stores a new event', () => {
     const log = new EventLog();
