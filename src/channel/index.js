@@ -1,4 +1,5 @@
 // src/channel/index.js
+const addChannelClient = require('./helpers/add-channel-client');
 
 class Channel {
     constructor(name, ownerServerId = null) {
@@ -24,26 +25,7 @@ this.voiced = new Set();
 // src/channel/index.js
 
 addClient(client) {
-    if (!client || !client.id || !client.serverId) {
-        return false;
-    }
-
-    const existingClient = [...this.clients].find(
-        member =>
-            member.id === client.id &&
-            member.serverId === client.serverId
-    );
-
-    if (existingClient) {
-        return false;
-    }
-
-    this.clients.add(client);
-    client.channels.add(this);
-
-    this.servers.add(client.serverId);
-
-    return true;
+    return addChannelClient(this, client);
 }
 
 addOperator(client) {
