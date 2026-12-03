@@ -2,6 +2,7 @@
 
 const Channel = require('../channel');
 const events = require('../events');
+const motd = require('./data/motd');
 
 class Core {
     constructor(serverName) {
@@ -91,20 +92,6 @@ client.send(
     `:${this.serverName} 255 ${client.nick} :I have 1 server`
 );
 
-const motd = [
-    '══════════════════════════════════════════════════════════════',
-    '\x0306  ___  ____   ___  ____',
-    '\x0306 |_ _| |  _ \\ |_ _|/ ___|',
-    '\x0306  | | | |_) | | | \\___ \\',
-    '\x0306  | | |  _ <  | |  ___) |',
-    '\x0306 |___|_| |_|\\_\\|___||____/',
-    '',
-    '\x0308 Vanha IRC, uusi Daemon - oma S2S-protokolla hajautettuverkko.',
-    '\x0304 \x0306 Welcome to  I R I S   I R C D  \x0304',
-    '\x0307 DIY by Coderinna - Codetar - ninni <3',
-    '\x0308 Nauti ajastasi :) Käytä IRISiä sovellettavien lakien mukaisesti.',
-    ''
-];
 
         client.send(
             `:${this.serverName} 375 ${client.nick} :- ${this.serverName} viesti tänään -`
