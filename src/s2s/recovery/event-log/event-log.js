@@ -1,5 +1,6 @@
 const addRecoveryEvent = require('./helpers/add-recovery-event.js');
 const getMissingSequences = require('./helpers/get-missing-sequences.js');
+const getEventsBySequences = require('./helpers/get-events-by-sequences.js');
 
 class EventLog {
     constructor() {
@@ -33,32 +34,13 @@ getMissingSequences(originServerId, throughSequence) {
         throughSequence
     );
 }
-    getBySequences(originServerId, sequences) {
-        if (
-            typeof originServerId !== 'string' ||
-            !originServerId ||
-            !Array.isArray(sequences)
-        ) {
-            throw new Error('Invalid sequence query');
-        }
-
-        const serverSequences = this.sequences.get(originServerId);
-        const events = [];
-
-        for (const sequence of sequences) {
-            if (!Number.isSafeInteger(sequence) || sequence < 1) {
-                throw new Error('Invalid sequence number');
-            }
-
-            const key = serverSequences?.get(sequence);
-
-            if (key) {
-                events.push(this.events.get(key));
-            }
-        }
-
-        return events;
-    }
+getBySequences(originServerId, sequences) {
+    return getEventsBySequences(
+        this,
+        originServerId,
+        sequences
+    );
+}
 
     getAll() {
         return Array.from(this.events.values());
