@@ -1,4 +1,5 @@
 const addRecoveryEvent = require('./helpers/add-recovery-event.js');
+const getMissingSequences = require('./helpers/get-missing-sequences.js');
 
 class EventLog {
     constructor() {
@@ -25,27 +26,13 @@ add(event) {
         );
     }
 
-    getMissingSequences(originServerId, throughSequence) {
-        if (
-            !Number.isSafeInteger(throughSequence) ||
-            throughSequence < 0 ||
-            throughSequence > 100000
-        ) {
-            throw new Error('Invalid sequence range');
-        }
-
-        const serverSequences = this.sequences.get(originServerId);
-        const missing = [];
-
-        for (let sequence = 1; sequence <= throughSequence; sequence++) {
-            if (!serverSequences || !serverSequences.has(sequence)) {
-                missing.push(sequence);
-            }
-        }
-
-        return missing;
-    }
-
+getMissingSequences(originServerId, throughSequence) {
+    return getMissingSequences(
+        this,
+        originServerId,
+        throughSequence
+    );
+}
     getBySequences(originServerId, sequences) {
         if (
             typeof originServerId !== 'string' ||
