@@ -1,4 +1,5 @@
 // src/s2s/connections/connection.js
+// tämä tiedosto refaktroidaan hirveä möykky!
 
 const crypto = require('crypto');
 
