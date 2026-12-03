@@ -1,6 +1,7 @@
 // src/channel/index.js
 const addChannelClient = require('./helpers/add-channel-client');
 const removeChannelClient = require('./helpers/remove-channel-client');
+const getChannelState = require('./helpers/get-channel-state');
 
 class Channel {
     constructor(name, ownerServerId = null) {
@@ -120,22 +121,7 @@ removeClient(client) {
     }
 
 getState() {
-    return {
-        state: this.state,
-        modes: this.getModes(),
-        key: this.key,
-        limit: this.limit,
-
-        operators: this.getOperators().map(client => ({
-            clientId: client.id,
-            serverId: client.serverId
-        })),
-
-        voiced: [...this.voiced].map(client => ({
-            clientId: client.id,
-            serverId: client.serverId
-        }))
-    };
+    return getChannelState(this);
 }
 
 
