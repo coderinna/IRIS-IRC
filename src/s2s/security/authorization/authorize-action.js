@@ -1,46 +1,8 @@
 
 const { STATES } = require('../../connection/states.js');
-
-const CONTROL_FRAMES = new Set([
-    0x01, // HELLO
-    0x02, // AUTH
-    0x03, // SERVER
-    0x04, // READY
-    0x20, // PING
-    0x21, // PONG
-    0x22  // ACK
-]);
-
-const FRAME_ACTIONS = {
-    [0x03]: 'introduce',
-
-    [0x10]: 'sync',
-    [0x17]: 'sync',
-
-    [0x11]: 'route',
-    [0x12]: 'route',
-    [0x13]: 'route',
-    [0x14]: 'route',
-    [0x15]: 'route',
-    [0x16]: 'route',
-    [0x18]: 'route',
-    [0x19]: 'route'
-};
-
-const ACTION_CONFIG = {
-    introduce: {
-        permission: 'introduce',
-        policy: 'allowServerIntroduction'
-    },
-    route: {
-        permission: 'route',
-        policy: 'allowRouting'
-    },
-    sync: {
-        permission: 'sync',
-        policy: 'allowSynchronization'
-    }
-};
+const CONTROL_FRAMES = require('./helpers/control-frames.js');
+const FRAME_ACTIONS = require('./helpers/frame-actions.js');
+const ACTION_CONFIG = require('./helpers/action-config.js');
 
 module.exports = function authorizeAction({
     connection,
