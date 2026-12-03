@@ -2,6 +2,7 @@
 const addChannelClient = require('./helpers/add-channel-client');
 const removeChannelClient = require('./helpers/remove-channel-client');
 const getChannelState = require('./helpers/get-channel-state');
+const restoreChannelState = require('./helpers/restore-channel-state');
 
 class Channel {
     constructor(name, ownerServerId = null) {
@@ -124,48 +125,8 @@ getState() {
     return getChannelState(this);
 }
 
-
 setState(state) {
-    if (!state) {
-        return;
-    }
-
-    this.state = state.state || 'active';
-
-    this.modes = new Set(
-        Array.isArray(state.modes) ? state.modes : []
-    );
-
-    this.key = state.key || null;
-
-    this.limit =
-        Number.isInteger(state.limit) && state.limit > 0
-            ? state.limit
-            : null;
-
-    // Restore operator privileges
-    this.operators = new Set(
-        (Array.isArray(state.operators) ? state.operators : [])
-            .map(entry =>
-                [...this.clients].find(client =>
-                    client.id === entry.clientId &&
-                    client.serverId === entry.serverId
-                )
-            )
-            .filter(Boolean)
-    );
-
-    // Restore voice privileges
-    this.voiced = new Set(
-        (Array.isArray(state.voiced) ? state.voiced : [])
-            .map(entry =>
-                [...this.clients].find(client =>
-                    client.id === entry.clientId &&
-                    client.serverId === entry.serverId
-                )
-            )
-            .filter(Boolean)
-    );
+    restoreChannelState(this, state);
 }
 
     isActive() {
