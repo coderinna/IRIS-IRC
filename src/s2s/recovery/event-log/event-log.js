@@ -1,3 +1,5 @@
+const addRecoveryEvent = require('./helpers/add-recovery-event.js');
+
 class EventLog {
     constructor() {
         this.events = new Map();
@@ -8,41 +10,9 @@ class EventLog {
         return JSON.stringify([originServerId, eventId]);
     }
 
-    add(event) {
-        if (
-            !event ||
-            typeof event.originServerId !== 'string' ||
-            !event.originServerId ||
-            typeof event.eventId !== 'string' ||
-            !event.eventId ||
-            !Number.isSafeInteger(event.sequence) ||
-            event.sequence < 1
-        ) {
-            throw new Error('Invalid recovery event');
-        }
-
-        const { originServerId, eventId, sequence } = event;
-        const key = this.createKey(originServerId, eventId);
-
-        if (this.events.has(key)) {
-            return false;
-        }
-
-        if (!this.sequences.has(originServerId)) {
-            this.sequences.set(originServerId, new Map());
-        }
-
-        const serverSequences = this.sequences.get(originServerId);
-
-        if (serverSequences.has(sequence)) {
-            throw new Error('Sequence number conflict');
-        }
-
-        this.events.set(key, event);
-        serverSequences.set(sequence, key);
-
-        return true;
-    }
+add(event) {
+    return addRecoveryEvent(this, event);
+}
 
     get(originServerId, eventId) {
         const key = this.createKey(originServerId, eventId);
