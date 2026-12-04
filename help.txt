@@ -1,6 +1,3 @@
-Se ei vielä automaattisesti valvo kaikkia ulospäin lähetettäviä kehyksiä, eikä 
-se korvaa yksittäisten IRC-käyttäjien kanava- ja operaattorioikeuksien tarkistamista.
-Lisäksi SERVER-kehyksen esittelyn oma autentikointi ja validointi pitää säilyttää erillään ohjauskehysten ohituksesta.
 
 cd ~/GitHub/IRIS-IRC
 pkill -9 -u "$USER" -x node  

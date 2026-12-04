@@ -1,10 +1,6 @@
 // src/s2s/network-manager/clients/addClient.js
 
-
-module.exports = function addClient(
-    manager,
-    client
-) {
+module.exports = function addClient(manager, client) {
     if (
         !client ||
         !client.serverId ||
@@ -15,8 +11,7 @@ module.exports = function addClient(
         );
     }
 
-    const key =
-        `${client.serverId}:${client.clientId}`;
+    const key = `${client.serverId}:${client.clientId}`;
 
     if (manager.clients.has(key)) {
         throw new Error(
@@ -24,16 +19,7 @@ module.exports = function addClient(
         );
     }
 
-const entry = {
-    clientId: client.clientId,
-    serverId: client.serverId,
-    nick: client.nick || null,
-    user: client.user || null,
-    host: client.host || null,
-    connection: client.connection || null
-};
+    manager.clients.set(key, client);
 
-    manager.clients.set(key, entry);
-
-    return entry;
+    return client;
 };
