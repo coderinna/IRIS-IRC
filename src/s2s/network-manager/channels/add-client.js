@@ -23,10 +23,12 @@ module.exports = function addClient(
         });
     }
 
+    const clientId = client.clientId || client.id;
+
     const existingClient = [...channel.clients].find(
         member =>
             member.serverId === client.serverId &&
-            member.clientId === client.clientId
+            (member.clientId || member.id) === clientId
     );
 
     if (existingClient) {
@@ -34,6 +36,10 @@ module.exports = function addClient(
     }
 
     channel.clients.add(client);
+
+    if (client.channels instanceof Set) {
+        client.channels.add(channel);
+    }
 
     if (client.serverId) {
         channel.servers.add(client.serverId);
@@ -43,23 +49,22 @@ module.exports = function addClient(
         }
     }
 
-    // Restore operator privilege
     if (Array.isArray(channel.operatorState)) {
         if (channel.operatorState.some(entry =>
             entry.serverId === client.serverId &&
-            entry.clientId === client.clientId
+            entry.clientId === clientId
         )) {
             channel.addOperator(client);
         }
     }
 
-    // Restore voice privilege
+    // Restore voice privilege.
     if (Array.isArray(channel.voicedState)) {
         if (channel.voicedState.some(entry =>
             entry.serverId === client.serverId &&
-            entry.clientId === client.clientId
+            entry.clientId === clientId
         )) {
-          channel.addVoice(client);
+            channel.addVoice(client);
         }
     }
 

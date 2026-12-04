@@ -4,7 +4,10 @@ function removeChannelClient(channel, client) {
     }
 
     channel.clients.delete(client);
-    client.channels.delete(channel);
+
+    if (client.channels instanceof Set) {
+        client.channels.delete(channel);
+    }
 
     if (client.serverId) {
         const hasServerMembers =

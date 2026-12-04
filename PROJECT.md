@@ -284,6 +284,19 @@ Toteutettu ja toimivaksi varmistettu:
 - Kolmen palvelimen yhteisen kanavatilan vastaanotto
 - Kolmen käyttäjän jäsenyyksien näkyminen kaikilla kolmella palvelimella
 
+Lisäksi oikeilla IRC-clienteillä testatuu (eri servereillä ollessa)
+- JOIN eri palvelimilla
+- PART eri palvelimilla
+- MSG eri palvelimilla
+- QUIT eri palvelimilla
+- NICK eri palvelimilla
+
+Varmistettava:
+- Member removal -reunatapaukset
+- Empty channel cleanup
+ - Viimeisen remote-käyttäjän poistumisen jälkeinen tyhjennys
+
+
 Tulos:
 - IRIS välittää kanavien perustilan ja clientien tilatiedot palvelinten välillä.
 - Initial CHANNEL_STATE- ja reconnect-synkronointi toimivat.
@@ -318,18 +331,22 @@ Tulos:
 Channel Lifecycle = miten kanava syntyy, löytyy ja poistuu IRIS-verkosta.
 
 Toteutettu ja toimivaksi varmistettu:
-- Local channel creation 
-- Remote channel creation CHANNEL_STATE-vastaanotossa 
-- Channel discovery reconnect recovery -tilanteessa  – reconnect recovery palautti #test-kanavan iris-02-palvelimen NetworkManageriin.
+- Local channel creation
+- Remote channel creation CHANNEL_STATE-vastaanotossa
+- Channel discovery reconnect recovery -tilanteessa
+- Reconnect recovery palauttaa olemassa olevan #test-kanavan iris-02-palvelimen NetworkManageriin
 
-Toteutettu, mutta vaatii vielä testausta:🟡
-- Channel remove  – removeChannel() on toteutettu, mutta verkon yli tapahtuvaa kanavan poistamista ei ole testattu.
-- Empty channel cleanup  – paikallinen cleanup-rakenne on olemassa, mutta viimeisen jäsenen poistumisen jälkeistä kanavan poistamista ei ole testattu usean palvelimen verkossa.
+Toteutettu, mutta vaatii vielä testausta: 🟡
+- Channel removal – removeChannel() on toteutettu, mutta kanavan poistumista koko verkosta ei ole vielä testattu.
+- Empty channel cleanup – paikallinen tyhjennysrakenne on toteutettu, mutta viimeisen jäsenen poistumisen jälkeistä kanavan poistamista ei ole vielä testattu usean palvelimen verkossa.
 
-Varmistettava:
-- [ ] Kanavan ensimmäisen luonnin päästä päähän -testi kahden palvelimen välillä
-- [ ] Kanavan poistumisen testaus koko verkossa
-- [ ] Viimeisen jäsenen poistumisen jälkeisen tyhjennys- ja poistumisprosessin testaus usean palvelimen verkossa
+🟡 Varmistettava:
+- Kanavan ensimmäisen luonnin päästä päähän -testi kahden palvelimen välillä
+- Kanavan poistumisen välittyminen koko verkkoon
+- Viimeisen paikallisen jäsenen poistumisen jälkeinen kanavan tyhjennys
+- Viimeisen remote-jäsenen poistumisen jälkeinen kanavan tyhjennys
+- Tyhjentyneen kanavan poistuminen kaikkien palvelinten NetworkManagereista
+- Kanavan poistumisen jälkeisen tilan oikeellisuus uudelleenyhdistämisessä
 
 Tulos:
 - IRIS pystyy luomaan paikallisia ja vastaanottamaan remote-kanavia.
@@ -395,7 +412,7 @@ Tulos:
 - Keskeisten moodien käsittely ja käyttöoikeustarkistukset ovat olemassa.
 - Moodien kattava toiminnallinen testaus, synkronointi ja reunatapaukset vaativat vielä varmistamista.
 
-### 10.5. CHANNEL TOPIC Valmis
+### 10.5. CHANNEL TOPIC ✅
 
 Channel Topic = kanavan näkyvän aiheen tai kuvauksen hallinta ja välittäminen palvelinten välillä.
 
@@ -428,10 +445,8 @@ Toteutettu:
 - PART-kehyksen edelleenreititys keskimmäiseltä palvelimelta molemmille naapureille
 - Vastaanottavien palvelinten ACK-kuittaukset
 
-Vaatii vielä varmistamista: 🟡
-- Server information – palvelintietojen ja kanavakohtaisen palvelinrakenteen kattava ylläpito ja päivittyminen.
-- Reititystilan muutostilanteet
-- Palvelimen katoamisen jälkeinen reititystilan päivitys
+🟡 Vaatii vielä varmistamista: 
+Palvelimen katoamisen jälkeinen reititystilan päivitys ei vielä varmistettuu, kunnes se on erikseen testattu varmasti. 
 
 Tulos:
 - IRIS pystyy välittämään kanavaliikennettä palvelinten välillä.
