@@ -1,9 +1,7 @@
 koodista löytyneitää bugeja
 
-# BUG 1  Palvelimen poistuminen ei päivitä NetworkState-rekisteriä 🟡 
-	unregisterRemoteServer.js
-
- Muutettu, toiminta varmistamatta
+# BUG 1  Palvelimen poistuminen ei päivitä NetworkState-rekisteriä 🟢
+unregisterRemoteServer.js - korjattu ja varmennettu integraatiotestillä
 
 # BUG 2 – getRoute() palauttaa vanhentuneen yhteyden 🔴
 get-route.js
