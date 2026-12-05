@@ -1,0 +1,11 @@
+{
+  "name": "iris-irc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "IRIS IRC",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test src/tests/**/*.js"
+  }
+}

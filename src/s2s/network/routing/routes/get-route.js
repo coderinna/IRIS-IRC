@@ -1,4 +1,18 @@
 // src/s2s/network/routing/routes/get-route.js
+// src/s2s/network/routing/routes/get-route.js
+
+const {
+    STATES
+} = require('../../../connection/states.js');
+
+function isActiveConnection(connection) {
+    return Boolean(
+        connection &&
+        connection.state === STATES.CONNECTED &&
+        connection.socket &&
+        !connection.socket.destroyed
+    );
+}
 
 module.exports = function getRoute(
     resolver,
@@ -8,29 +22,25 @@ module.exports = function getRoute(
         return null;
     }
 
-    const manager =
-        resolver.manager;
+    const manager = resolver.manager;
 
-    if (
-        serverId ===
-        manager.serverId
-    ) {
+    if (serverId === manager.serverId) {
         return null;
     }
 
     const server =
-        manager.networkState.getServer(
-            serverId
-        );
+        manager.networkState.getServer(serverId);
 
     if (!server) {
         return null;
     }
 
-    if (server.connection) {
+    // Direct connection
+    if (isActiveConnection(server.connection)) {
         return server.connection;
     }
 
+    // Parent connection
     const parentServerId =
         server.parentServerId;
 
@@ -47,5 +57,9 @@ module.exports = function getRoute(
         return null;
     }
 
-    return parent.connection || null;
+    if (!isActiveConnection(parent.connection)) {
+        return null;
+    }
+
+    return parent.connection;
 };
