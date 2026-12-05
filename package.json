@@ -6,6 +6,6 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test src/tests/**/*.js"
+    "test": "node scripts/run-tests.js"
   }
 }
