@@ -15,6 +15,8 @@ const handleWho = require('./who');
 const handleNames = require('./names');
 const handleTopic = require('./topic');
 const handleWhois = require('./whois');
+const handleMe = require('./me');
+
 const commands = {
     STATS: handleStats,
     CAP: handleCap,
@@ -32,6 +34,7 @@ const commands = {
     NOTICE: handleNotice,
     NAMES: handleNames,
     TOPIC: handleTopic,
+    ME: handleMe,
 };
 
 function getCommand(command) {

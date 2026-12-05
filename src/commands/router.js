@@ -143,6 +143,17 @@ case 'QUIT':
     );
     break;
 
+case 'ME':
+    handler(
+        client,
+        params[0],
+        trailing,
+        getClientByNick,
+        getChannel,
+        getRemoteClientByNick
+    );
+    break;
+
 case 'MODE':
     handler(
         client,
