@@ -561,67 +561,119 @@ function seedRemoteClients() {
         }
     }
 
-    function snapshot() {
-        const remoteChannel =
-            networkManager.getChannel(
-                CHANNEL_NAME
-            );
 
-        const servers =
-            {};
+function snapshot() {
+    const remoteChannel =
+        networkManager.getChannel(
+            CHANNEL_NAME
+        );
 
-        for (
-            const server of networkManager.getServers()
-        ) {
-            servers[server.serverId] = {
-                status:
-                    server.status,
+    const servers = {};
 
-                connected:
-                    Boolean(
-                        server.connection &&
-                        !server.connection.socket.destroyed &&
-                        server.connection.state ===
-                            STATES.CONNECTED
-                    )
-            };
-        }
+    for (
+        const server of networkManager.getServers()
+    ) {
+        servers[server.serverId] = {
+            status:
+                server.status,
 
-        return {
-            serverId,
+            connected:
+                Boolean(
+                    server.connection &&
+                    server.connection.socket &&
+                    !server.connection.socket.destroyed &&
+                    server.connection.state ===
+                        STATES.CONNECTED
+                )
+        };
+    }
 
-            connectedPeers:
-                [...manager.connections]
-                    .filter(
-                        connection =>
-                            connection.state ===
-                                STATES.CONNECTED &&
-                            !connection.socket.destroyed
-                    )
-                    .map(
-                        connection =>
-                            connection.remote.serverId
-                    ),
+    const stateServers = {};
 
-            connectionStates:
-                [...manager.connections].map(
-                    connection => ({
-                        remoteServerId:
-                            connection.remote.serverId,
+    for (
+        const server of manager.networkState.values()
+    ) {
+        stateServers[server.serverId] = {
+            status:
+                server.status,
 
-                        state:
-                            connection.state,
+            connected:
+                Boolean(
+                    server.connection &&
+                    server.connection.socket &&
+                    !server.connection.socket.destroyed &&
+                    server.connection.state ===
+                        STATES.CONNECTED
+                )
+        };
+    }
 
-                        destroyed:
-                            connection.socket.destroyed
+    return {
+        serverId,
+
+        connectedPeers:
+            [...manager.connections]
+                .filter(
+                    connection =>
+                        connection.state ===
+                            STATES.CONNECTED &&
+                        !connection.socket.destroyed
+                )
+                .map(
+                    connection =>
+                        connection.remote.serverId
+                ),
+
+        connectionStates:
+            [...manager.connections].map(
+                connection => ({
+                    remoteServerId:
+                        connection.remote.serverId,
+
+                    state:
+                        connection.state,
+
+                    destroyed:
+                        connection.socket.destroyed
+                })
+            ),
+
+        networkServers:
+            servers,
+
+        networkStateServers:
+            stateServers,
+
+        clients:
+            [...networkManager.clients.values()]
+                .map(
+                    client => ({
+                        clientId:
+                            client.clientId,
+
+                        serverId:
+                            client.serverId,
+
+                        nick:
+                            client.nick
                     })
                 ),
 
-            networkServers:
-                servers,
+        remoteRegistry:
+            [...manager.remoteClients.values()]
+                .map(
+                    client => ({
+                        clientId:
+                            client.clientId,
 
-            clients:
-                [...networkManager.clients.values()]
+                        serverId:
+                            client.serverId
+                    })
+                ),
+
+        members:
+            remoteChannel
+                ? [...remoteChannel.clients]
                     .map(
                         client => ({
                             clientId:
@@ -633,43 +685,16 @@ function seedRemoteClients() {
                             nick:
                                 client.nick
                         })
-                    ),
+                    )
+                : [],
 
-            remoteRegistry:
-                [...manager.remoteClients.values()]
-                    .map(
-                        client => ({
-                            clientId:
-                                client.clientId,
+        channelServers:
+            remoteChannel
+                ? [...remoteChannel.servers]
+                : []
+    };
+}
 
-                            serverId:
-                                client.serverId
-                        })
-                    ),
-
-            members:
-                remoteChannel
-                    ? [...remoteChannel.clients]
-                        .map(
-                            client => ({
-                                clientId:
-                                    client.clientId,
-
-                                serverId:
-                                    client.serverId,
-
-                                nick:
-                                    client.nick
-                            })
-                        )
-                    : [],
-
-            channelServers:
-                remoteChannel
-                    ? [...remoteChannel.servers]
-                    : []
-        };
-    }
 
     async function stopWorker() {
         for (
@@ -794,73 +819,91 @@ function rpc(
     command,
     data = {}
 ) {
-    const id =
-        ++nextRequestId;
+    const id = ++nextRequestId;
 
-    return new Promise(
-        (resolve, reject) => {
-            const timer =
-                setTimeout(
-                    () => {
-                        worker.off(
-                            'message',
-                            onMessage
-                        );
+    return new Promise((resolve, reject) => {
+        if (
+            worker.exitCode !== null ||
+            worker.signalCode !== null ||
+            !worker.connected
+        ) {
+            reject(
+                new Error(
+                    `Worker IPC unavailable: ${command}`
+                )
+            );
+            return;
+        }
 
-                        reject(
-                            new Error(
-                                `Worker RPC timeout: ${command}`
-                            )
-                        );
-                    },
-                    TIMEOUT
-                );
+        const cleanup = () => {
+            clearTimeout(timer);
+            worker.off('message', onMessage);
+            worker.off('exit', onExit);
+            worker.off('error', onError);
+        };
 
-            function onMessage(
-                message
-            ) {
-                if (
-                    message.id !== id
-                ) {
-                    return;
-                }
+        const timer = setTimeout(() => {
+            cleanup();
 
-                clearTimeout(
-                    timer
-                );
+            reject(
+                new Error(`Worker RPC timeout: ${command}`)
+            );
+        }, TIMEOUT);
 
-                worker.off(
-                    'message',
-                    onMessage
-                );
-
-                if (!message.ok) {
-                    reject(
-                        new Error(
-                            message.error
-                        )
-                    );
-
-                    return;
-                }
-
-                resolve(
-                    message.result
-                );
+        function onMessage(message) {
+            if (message.id !== id) {
+                return;
             }
 
-            worker.on(
-                'message',
-                onMessage
-            );
+            cleanup();
 
-            worker.send({
-                id,
-                command,
-                ...data
-            });
+            if (!message.ok) {
+                reject(new Error(message.error));
+                return;
+            }
+
+            resolve(message.result);
         }
-    );
+
+        function onExit(code, signal) {
+            cleanup();
+
+            reject(
+                new Error(
+                    `Worker exited during RPC ${command}: ` +
+                    `code=${code}, signal=${signal}`
+                )
+            );
+        }
+
+        function onError(error) {
+            cleanup();
+            reject(error);
+        }
+
+        worker.on('message', onMessage);
+        worker.once('exit', onExit);
+        worker.once('error', onError);
+
+        try {
+            worker.send(
+                {
+                    id,
+                    command,
+                    ...data
+                },
+                error => {
+                    if (error) {
+                        cleanup();
+                        reject(error);
+                    }
+                }
+            );
+        } catch (error) {
+            cleanup();
+            reject(error);
+        }
+    });
 }
 
 function waitWorkerReady(
@@ -1234,6 +1277,16 @@ async function runParentTest() {
         pass(
             'iris-02 removed iris-03 active connection'
         );
+
+        assert.equal(
+    after03.networkStateServers['iris-03']?.status,
+    'offline'
+);
+
+assert.equal(
+    after03.networkStateServers['iris-03']?.connected,
+    false
+);
 
         assert.equal(
             after03.networkServers['iris-03']?.status,

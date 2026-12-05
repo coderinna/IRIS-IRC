@@ -1,40 +1,66 @@
-// src/s2s/manager/unregisterRemoteServer.js
+
+const { STATES } = require('../../connection/states.js');
 
 module.exports = function unregisterRemoteServer(
     manager,
     connection
 ) {
     if (
-        !manager.networkManager ||
-        !connection.remote.serverId
+        !manager?.networkManager ||
+        !manager?.networkState ||
+        !connection?.remote?.serverId
     ) {
         return false;
     }
 
-    const server =
-        manager.networkManager.getServer(
-            connection.remote.serverId
-        );
+    const serverId = connection.remote.serverId;
 
-    if (!server) {
+    const networkServer =
+        manager.networkManager.getServer(serverId);
+
+    const stateServer =
+        manager.networkState.getServer(serverId);
+
+    if (!networkServer && !stateServer) {
         return false;
     }
 
-    if (
-        server.connection &&
-        server.connection !== connection
-    ) {
-        return false;
-    }
-
-    manager.networkManager.setConnection(
-        connection.remote.serverId,
-        null
+    // Vanhan yhteyden sulkeutuminen ei saa muuttaa
+    // uudempaan yhteysobjektiin sidottua palvelintietuetta.
+    const hasReplacementConnection = [
+        networkServer,
+        stateServer
+    ].some(
+        server =>
+            server?.connection &&
+            server.connection !== connection
     );
 
-    manager.networkManager.setStatus(
-        connection.remote.serverId,
-        'offline'
+    if (hasReplacementConnection) {
+        return false;
+    }
+
+    // Päivitä NetworkManager.
+    if (networkServer) {
+        manager.networkManager.setConnection(
+            serverId,
+            null
+        );
+
+        manager.networkManager.setStatus(
+            serverId,
+            'offline'
+        );
+    }
+
+    // Päivitä myös NetworkState, jota getRoute() käyttää.
+    if (stateServer) {
+        stateServer.connection = null;
+        stateServer.status = 'offline';
+    }
+
+    console.log(
+        `[IRIS] Marked disconnected server offline: ${serverId}`
     );
 
     return true;
