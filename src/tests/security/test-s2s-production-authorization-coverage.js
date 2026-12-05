@@ -43,6 +43,10 @@ const authorizeAction = readSource(
     'src/s2s/security/authorization/authorize-action.js'
 );
 
+const frameActions = readSource(
+    'src/s2s/security/authorization/helpers/frame-actions.js'
+);
+
 const outboundValidation = readSource(
     'src/s2s/connection/outbound-validation/index.js'
 );
@@ -125,8 +129,7 @@ for (const frameType of routeFrames) {
                 `\\[\\s*0x${frameType.toString(16)}\\s*\\]\\s*:\\s*['"]route['"]`
             );
 
-            assert(
-                pattern.test(authorizeAction),
+            assert(pattern.test(frameActions),
                 'ROUTE authorization mapping missing'
             );
         }
@@ -148,7 +151,7 @@ for (const frameType of [0x10, 0x17]) {
             );
 
             assert(
-                pattern.test(authorizeAction),
+         pattern.test(frameActions),
                 'SYNC authorization mapping missing'
             );
         }
