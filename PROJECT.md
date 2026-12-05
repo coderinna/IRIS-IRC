@@ -642,3 +642,11 @@ Connection Security = IRC-clientien ja IRIS-palvelinten välisten yhteyksien suo
 - IRC-käyttäjien ja operaattorien tunnistautuminen voidaan toteuttaa hallitusti.
 - Käyttöoikeudet tarkistetaan sekä paikallisessa IRC-toiminnassa että hajautetussa IRIS-verkossa.
 - Palvelinten ja käyttäjien yhteydet voidaan suojata asianmukaisesti.
+
+
+# me- irc komento
+1. ACTION kanavalle. testattu toimiii
+2. ACTION yksityisviestinä. eui vielä testtattu 
+3. Tyhjä /me. ei viel
+4. CTCP-ohjausmerkkien käsittely. ei
+5. Tavallisen PRIVMSG-toiminnan säilyminen. ei
