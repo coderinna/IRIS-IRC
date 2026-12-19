@@ -101,7 +101,7 @@ async function waitUntil(check, description, timeout = TIMEOUT) {
     const started = Date.now();
 
     while (Date.now() - started < timeout) {
-        if (check()) {
+     if (await check()) {
             return;
         }
 
@@ -210,7 +210,7 @@ for (const server of SERVERS) {
             'multiserver',
             'channel-sync'
         ],
-
+pendingAckTimeout: 5_000,
         authToken: definition.secret,
         manager,
         networkManager,
@@ -235,6 +235,26 @@ for (const server of SERVERS) {
 function monitorConnection(connection) {
     const socket = connection.socket;
     const originalSocketDestroy = socket.destroy.bind(socket);
+
+        // Test-only ACK interception.
+    // The original S2S implementation remains unchanged.
+    connection.dropAckResponses = false;
+
+    const originalSendAck =
+        connection.sendAck.bind(connection);
+
+    connection.sendAck = acknowledgedMessageId => {
+        if (connection.dropAckResponses) {
+            console.log(
+                `[TEST] Dropping ACK from ${serverId} to ` +
+                `${connection.remote?.serverId}`
+            );
+
+            return false;
+        }
+
+        return originalSendAck(acknowledgedMessageId);
+    };
 
     socket.destroy = function (...args) {
         console.error(
@@ -506,6 +526,28 @@ function monitorConnection(connection) {
             let result;
 
             switch (command) {
+                                case 'drop-acks': {
+                    const connection = findConnection(
+                        message.remoteServerId
+                    );
+
+                    if (!connection) {
+                        throw new Error(
+                            `No active connection to ` +
+                            `${message.remoteServerId}`
+                        );
+                    }
+
+                    connection.dropAckResponses =
+                        message.enabled === true;
+
+                    result = {
+                        remoteServerId: message.remoteServerId,
+                        enabled: connection.dropAckResponses
+                    };
+
+                    break;
+                }
                 case 'connect':
                     result = await connectTo(
                         message.port,
@@ -621,6 +663,36 @@ function rpc(worker, command, data = {}) {
             ...data
         });
     });
+}
+
+async function waitForConnectionClosed(
+    worker,
+    remoteServerId,
+    timeout = TIMEOUT
+) {
+    const started = Date.now();
+
+    while (Date.now() - started < timeout) {
+        const state = await rpc(worker, 'snapshot');
+
+        const connection = state.connectionStates.find(
+            item => item.remoteServerId === remoteServerId
+        );
+
+        if (
+            !connection ||
+            connection.destroyed ||
+            connection.state !== STATES.CONNECTED
+        ) {
+            return;
+        }
+
+        await sleep(100);
+    }
+
+    throw new Error(
+        `Connection to ${remoteServerId} was not closed`
+    );
 }
 
 function waitWorkerReady(worker) {
@@ -787,6 +859,116 @@ await rpc(
 
             pass(`${server.serverId} has all three channel members`);
         }
+
+                // ====================================================
+        // ACK TIMEOUT + TCP RECONNECT + CHANNEL STATE RESYNC
+        // ====================================================
+
+        log('Starting ACK timeout recovery test');
+
+        // iris-01 käsittelee CHANNEL_STATE-kehyksen,
+        // mutta pudottaa siitä lähetettävän ACK:n.
+        await rpc(
+            workers.get('iris-01'),
+            'drop-acks',
+            {
+                remoteServerId: 'iris-02',
+                enabled: true
+            }
+        );
+
+        pass('ACK responses disabled on iris-01');
+
+        // iris-02 lähettää kanavatilan molemmille naapureille.
+        await rpc(
+            workers.get('iris-02'),
+            'send-state'
+        );
+
+        pass('CHANNEL_STATE sent with ACK suppression enabled');
+
+        // Odotetaan, että iris-02 sulkee yhteyden.
+        await waitForConnectionClosed(
+            workers.get('iris-02'),
+            'iris-01'
+        );
+
+        pass('ACK timeout closed iris-02 -> iris-01 connection');
+
+        // Varmistetaan myös vastakkaisen pään sulkeutuminen.
+        await waitForConnectionClosed(
+            workers.get('iris-01'),
+            'iris-02'
+        );
+
+        pass('iris-01 observed TCP connection closure');
+
+        // Uusi yhteys muodostetaan iris-01:n aloitteesta.
+        await rpc(
+            workers.get('iris-01'),
+            'connect',
+            {
+                port: ports.get('iris-02'),
+                remoteServerId: 'iris-02'
+            }
+        );
+
+        await rpc(
+            workers.get('iris-02'),
+            'wait-peer',
+            {
+                remoteServerId: 'iris-01'
+            }
+        );
+
+        pass('TCP connection recovered after ACK timeout');
+
+        // Lähetetään kanavatila uudelleen palautuneessa verkossa.
+        await rpc(
+            workers.get('iris-02'),
+            'send-state'
+        );
+
+        await waitUntil(async () => {
+            const snapshots = await Promise.all(
+                [...workers.values()].map(worker =>
+                    rpc(worker, 'snapshot')
+                )
+            );
+
+            return snapshots.every(snapshot =>
+                snapshot.members.length === 3
+            );
+        }, 'channel state restored after ACK timeout');
+
+        for (const server of SERVERS) {
+            const snapshot = await rpc(
+                workers.get(server.serverId),
+                'snapshot'
+            );
+
+            assert.equal(
+                snapshot.members.length,
+                3,
+                `${server.serverId} must have three members after recovery`
+            );
+
+            for (const expected of SERVERS) {
+                assert.ok(
+                    snapshot.members.some(member =>
+                        member.clientId === expected.clientId &&
+                        member.serverId === expected.serverId
+                    ),
+                    `${server.serverId} missing ${expected.nick} after recovery`
+                );
+            }
+
+            pass(
+                `${server.serverId} channel state restored after ACK timeout`
+            );
+        }
+
+        log('ACK TIMEOUT RECOVERY: ALL PASS');
 
         // Niinuska lähteee bye bye iris-02.
         await rpc(

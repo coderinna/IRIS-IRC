@@ -130,7 +130,8 @@ this.maxMessageIds = 100_000;
 this.pendingAcks = new Map();
 this.maxPendingAcks = 10_000;
 
-this.pendingAckTimeout = 30_000;
+this.pendingAckTimeout =
+    options.pendingAckTimeout ?? 30_000;
 this.pendingAckCleanupInterval = null;
 
 this.unknownAckCount = 0;
