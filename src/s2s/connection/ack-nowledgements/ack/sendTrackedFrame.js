@@ -1,19 +1,17 @@
-
 const trackPendingAck =
     require('./trackPendingAck.js');
 
 const FRAME_ACTIONS = {
-    0x10: 'sync', // CLIENT
-    0x17: 'sync', // CHANNEL_STATE
-
-    0x11: 'route', // NICK
-    0x12: 'route', // JOIN
-    0x13: 'route', // PART
-    0x14: 'route', // QUIT
-    0x15: 'route', // MESSAGE
-    0x16: 'route', // NOTICE
-    0x18: 'route', // MODE
-    0x19: 'route'  // TOPIC
+    0x10: 'sync',
+    0x17: 'sync',
+    0x11: 'route',
+    0x12: 'route',
+    0x13: 'route',
+    0x14: 'route',
+    0x15: 'route',
+    0x16: 'route',
+    0x18: 'route',
+    0x19: 'route'
 };
 
 const sendTrackedFrame = (
@@ -26,30 +24,30 @@ const sendTrackedFrame = (
         messageId.length !== 16
     ) {
         throw new TypeError(
-            'IRISH tracked frame messageId must be a 16-byte Buffer'
+            'IRIS tracked frame messageId must be a 16-byte Buffer'
         );
     }
 
-    if (!Buffer.isBuffer(frame) || frame.length < 2) {
+    if (!Buffer.isBuffer(frame) || frame.length < 32) {
         return false;
     }
 
     const id = messageId.toString('hex');
+    const frameType = frame.readUInt8(1);
+    const action = FRAME_ACTIONS[frameType] || null;
 
     if (
         !trackPendingAck(
             connection,
             messageId,
-            frame
+            frame,
+            action
         )
     ) {
         return false;
     }
 
     try {
-        const frameType = frame.readUInt8(1);
-        const action = FRAME_ACTIONS[frameType] || null;
-
         const sent = connection.sendFrame(
             frame,
             action
@@ -60,7 +58,6 @@ const sendTrackedFrame = (
         }
 
         return sent;
-
     } catch (error) {
         connection.pendingAcks.delete(id);
         throw error;

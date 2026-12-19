@@ -33,7 +33,7 @@ function cleanup(connection) {
         connection.pendingAckCleanupInterval = null;
     }
 
-    connection.messageIds.clear();
+    connection.messageIds.clear();connection.pendingAcks.clear();
     connection.sendQueue.length = 0;
 
     connection.state = STATES.CLOSED;

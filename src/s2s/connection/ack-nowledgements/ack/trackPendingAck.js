@@ -1,26 +1,33 @@
+const {
+    decodeHeader,
+    HEADER_SIZE
+} = require('../../../protocol/frame/frame.js');
 
 const trackPendingAck = (
     connection,
     messageId,
-    frame
+    frame,
+    action = null
 ) => {
     if (
         !Buffer.isBuffer(messageId) ||
         messageId.length !== 16
     ) {
         throw new TypeError(
-            'IRISH pending ACK messageId must be a 16-byte Buffer'
+            'IRIS pending ACK messageId must be a 16-byte Buffer'
         );
     }
 
-    if (!Buffer.isBuffer(frame)) {
+    if (
+        !Buffer.isBuffer(frame) ||
+        frame.length < HEADER_SIZE
+    ) {
         throw new TypeError(
-            'IRISH pending ACK frame must be a Buffer'
+            'IRIS pending ACK frame must be a valid Buffer'
         );
     }
 
-    const id =
-        messageId.toString('hex');
+    const id = messageId.toString('hex');
 
     if (connection.pendingAcks.has(id)) {
         console.error(
@@ -28,7 +35,6 @@ const trackPendingAck = (
         );
 
         connection.socket.destroy();
-
         return false;
     }
 
@@ -41,27 +47,33 @@ const trackPendingAck = (
         );
 
         connection.socket.destroy();
-
         return false;
     }
 
-    const type =
-        frame.readUInt8(1);
+    const header = decodeHeader(frame);
 
-    const sequence =
-        frame.readBigUInt64BE(8);
+    const payload = Buffer.from(
+        frame.subarray(
+            HEADER_SIZE,
+            HEADER_SIZE + header.payloadLength
+        )
+    );
+
+    const now = Date.now();
 
     connection.pendingAcks.set(id, {
-        createdAt: Date.now(),
-        type,
-        sequence
+        createdAt: now,
+        lastSentAt: now,
+        attempts: 1,
+        type: header.type,
+        sequence: header.sequence,
+        version: header.version,
+        flags: header.flags,
+        payload,
+        action
     });
 
     return true;
 };
 
-
-
-module.exports = 
-   trackPendingAck
-;
+module.exports = trackPendingAck;

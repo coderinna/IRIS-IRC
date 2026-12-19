@@ -2,15 +2,27 @@ const isDuplicate = (
     connection,
     messageId
 ) => {
-    const id =
-        messageId.toString('hex');
+    const id = messageId.toString('hex');
+
+    if (!connection.messageIds.has(id)) {
+        return false;
+    }
+
+    console.log(
+        `[IRIS] Duplicate message ignored: ${id}`
+    );
+
+    return true;
+};
+
+const markProcessed = (
+    connection,
+    messageId
+) => {
+    const id = messageId.toString('hex');
 
     if (connection.messageIds.has(id)) {
-        console.log(
-            `[IRIS] Duplicate message ignored: ${id}`
-        );
-
-        return true;
+        return;
     }
 
     connection.messageIds.add(id);
@@ -19,17 +31,14 @@ const isDuplicate = (
         connection.messageIds.size >
         connection.maxMessageIds
     ) {
-        const oldestMessageId =
+        const oldest =
             connection.messageIds.values().next().value;
 
-        connection.messageIds.delete(
-            oldestMessageId
-        );
+        connection.messageIds.delete(oldest);
     }
-
-    return false;
 };
 
 module.exports = {
-    isDuplicate
+    isDuplicate,
+    markProcessed
 };

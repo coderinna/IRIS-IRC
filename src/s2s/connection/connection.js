@@ -457,7 +457,6 @@ handleData(chunk) {
     );
 }
 
-
 handleFrame(frame) {
     console.log(
         `[IRIS] ← FRAME type=0x${frame.type.toString(16)} ` +
@@ -473,12 +472,28 @@ handleFrame(frame) {
         return;
     }
 
+    const ACK_REQUIRED_TYPES = [
+        TYPES.CLIENT,
+        TYPES.NICK,
+        TYPES.JOIN,
+        TYPES.PART,
+        TYPES.QUIT,
+        TYPES.MESSAGE,
+        TYPES.MODE,
+        TYPES.TOPIC,
+        TYPES.CHANNEL_STATE
+    ];
+
     if (
         deduplication.isDuplicate(
             this,
             frame.messageId
         )
     ) {
+        if (ACK_REQUIRED_TYPES.includes(frame.type)) {
+            this.sendAck(frame.messageId);
+        }
+
         return;
     }
 
@@ -502,7 +517,6 @@ handleFrame(frame) {
         return;
     }
 
-    // Keskitetty S2S-toimintovaltuutus
     const authorization = authorizeAction({
         connection: this,
         frameType: frame.type
@@ -527,20 +541,16 @@ handleFrame(frame) {
 
     const handled = handler(frame);
 
-    if (
-        handled === true &&
-        [
-            TYPES.CLIENT,
-            TYPES.NICK,
-            TYPES.JOIN,
-            TYPES.PART,
-            TYPES.QUIT,
-            TYPES.MESSAGE,
-            TYPES.MODE,
-            TYPES.TOPIC,
-            TYPES.CHANNEL_STATE
-        ].includes(frame.type)
-    ) {
+    if (handled !== true) {
+        return;
+    }
+
+    deduplication.markProcessed(
+        this,
+        frame.messageId
+    );
+
+    if (ACK_REQUIRED_TYPES.includes(frame.type)) {
         this.sendAck(frame.messageId);
     }
 }
