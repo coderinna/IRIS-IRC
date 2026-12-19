@@ -1,18 +1,14 @@
-// src/s2s/manager/servers/propagateServer.js
+'use strict';
 
-const {
-    STATES
-} = require('../../connection/states.js');
+// src/s2s/manager/server/propagateServer.js
+
+const { STATES } = require('../../connection/states.js');
 
 module.exports = function propagateServer(
     manager,
     server,
     excludeConnection = null
 ) {
-    console.log(
-    `[IRIS] 🔥 PROPAGATE CALLED server=${server?.serverId} manager=${manager?.serverId}`
-);
-
     if (!server?.serverId) {
         return false;
     }
@@ -20,56 +16,39 @@ module.exports = function propagateServer(
     let propagated = 0;
 
     console.log(
-        `🌐 [IRIS] Propagating server ${server.serverId} ` +
+        `[IRIS] Propagating server ${server.serverId} ` +
         `from ${manager.serverId}`
     );
 
     for (const connection of manager.connections) {
         if (
             !connection ||
-            connection === excludeConnection
+            connection === excludeConnection ||
+            connection.state !== STATES.CONNECTED ||
+            !connection.remote?.serverId ||
+            connection.remote.serverId === server.serverId
         ) {
             continue;
         }
 
-        if (!connection.remote?.serverId) {
-            continue;
-        }
+        const sent = connection.sendServer(
+            {
+                serverId: server.serverId,
+                serverName: server.serverName,
+                serverVersion: server.serverVersion,
+                serverRole: server.role,
+                parentServerId: manager.serverId,
 
-        if (
-            connection.state !==
-            STATES.CONNECTED
-        ) {
-            continue;
-        }
-
-        if (
-            connection.remote.serverId ===
-            server.serverId
-        ) {
-            continue;
-        }
-
-        console.log(
-            `[IRIS] → PROPAGATE ${server.serverId} ` +
-            `to ${connection.remote.serverId}`
+                // Vastaanottaja näkee ilmoittavan palvelimen
+                // suorana parentinaan (hop 1).
+                hopCount: 2
+            },
+            'introduce'
         );
 
-const sent = connection.sendServer(
-    {
-        serverId: server.serverId,
-        serverName: server.serverName,
-        serverVersion: server.serverVersion,
-        serverRole: server.role,
-        parentServerId: manager.serverId,
-        hopCount: server.hopCount + 1
-    },
-    'introduce'
-);
-
-if (sent) {
-    propagated++;
-}
+        if (sent) {
+            propagated++;
+        }
     }
 
     console.log(

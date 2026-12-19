@@ -1,8 +1,10 @@
-
 // src/s2s/connection/handlers/quit.js
 
+const crypto = require('crypto');
+
 const {
-    decodeQuit
+    decodeQuit,
+    encodeQuit
 } = require('../../messages/quit');
 
 module.exports = function handleQuit(
@@ -10,44 +12,33 @@ module.exports = function handleQuit(
     frame
 ) {
     try {
-        const quit =
-            decodeQuit(frame.payload);
+        const quit = decodeQuit(frame.payload);
 
         if (!connection.manager) {
-            throw new Error(
-                'S2S manager is not available'
-            );
+            throw new Error('S2S manager is not available');
         }
 
         if (!connection.manager.networkManager) {
-            throw new Error(
-                'Network manager is not available'
-            );
+            throw new Error('Network manager is not available');
         }
 
-        if (!connection.remote.serverId) {
-            throw new Error(
-                'Remote server identity is not available'
-            );
+        if (!connection.remote?.serverId) {
+            throw new Error('Remote server identity is not available');
         }
 
-        if (
-            quit.serverId !==
-            connection.remote.serverId
-        ) {
+        if (quit.serverId !== connection.remote.serverId) {
             throw new Error(
                 'QUIT server ID does not match remote server'
             );
         }
 
-        const networkManager =
-            connection.manager.networkManager;
+        const manager = connection.manager;
+        const networkManager = manager.networkManager;
 
-        const client =
-            networkManager.getClient(
-                quit.serverId,
-                quit.clientId
-            );
+        const client = networkManager.getClient(
+            quit.serverId,
+            quit.clientId
+        );
 
         if (!client) {
             throw new Error(
@@ -55,76 +46,113 @@ module.exports = function handleQuit(
             );
         }
 
-        if (
-            client.connection !== connection
-        ) {
+        if (client.connection !== connection) {
             throw new Error(
                 'Remote client does not belong to this connection'
             );
         }
 
+        const channels = [...networkManager.getChannels()];
         const localClients = new Set();
 
-        for (
-            const channel
-            of networkManager.getChannels()
-        ) {
+        // Kerää paikalliset vastaanottajat ennen jäsenyyksien poistamista.
+        for (const channel of channels) {
             if (!channel.clients.has(client)) {
                 continue;
             }
 
-            const localChannel =
-                connection.manager
-                    .getLocalChannels()
-                    .find(
-                        localChannel =>
-                            localChannel.name === channel.name
-                    );
+            const localChannel = manager
+                .getLocalChannels()
+                .find(item => item.name === channel.name);
 
             if (!localChannel) {
                 continue;
             }
 
-            for (
-                const localClient
-                of localChannel.getMembers()
-            ) {
-                localClients.add(
-                    localClient
-                );
+            for (const localClient of localChannel.getMembers()) {
+                localClients.add(localClient);
             }
         }
 
         const quitMessage =
-            `:${client.nick || '*'}!${client.user || '*'}@${client.host || 'localhost'} QUIT :${quit.reason || ''}`;
+            `:${client.nick || '*'}!` +
+            `${client.user || '*'}@${client.host || 'localhost'} ` +
+            `QUIT :${quit.reason || ''}`;
 
         for (const localClient of localClients) {
-            localClient.send(
-                quitMessage
+            localClient.send(quitMessage);
+        }
+
+        // Poista asiakas kaikista paikallisista kanavista.
+        for (const channel of channels) {
+            if (!channel.clients.has(client)) {
+                continue;
+            }
+
+            networkManager.removeClientFromChannel(
+                channel.name,
+                client
             );
         }
 
-        for (
-            const channel
-            of networkManager.getChannels()
-        ) {
-            if (channel.clients.has(client)) {
-                networkManager.removeClientFromChannel(
-                    channel.name,
-                    client
-                );
-            }
-        }
-
+        // Poista asiakas tämän palvelimen rekisteristä.
         networkManager.removeClient(
             quit.serverId,
             quit.clientId
         );
 
+        // Välitä QUIT muille palvelimille.
+        // Alkuperäinen messageId säilytetään deduplikointia varten.
+        const messageId =
+            frame.messageId || crypto.randomBytes(16);
+
+        for (const nextConnection of manager.connections) {
+            if (nextConnection === connection) {
+                continue;
+            }
+
+            if (
+                nextConnection.state !== 'connected' ||
+                !nextConnection.socket ||
+                nextConnection.socket.destroyed
+            ) {
+                continue;
+            }
+
+            try {
+                const sequence =
+                    nextConnection.nextSendSequence();
+
+                const nextFrame = encodeQuit(
+                    {
+                        clientId: quit.clientId,
+                        reason: quit.reason || '',
+                        serverId: quit.serverId
+                    },
+                    messageId,
+                    sequence
+                );
+
+                nextConnection.sendTrackedFrame(
+                    nextFrame,
+                    messageId
+                );
+
+                console.log(
+                    `[IRIS] → QUIT ${quit.clientId} ` +
+                    `via ${nextConnection.remote?.serverId}`
+                );
+
+            } catch (error) {
+                console.error(
+                    '[IRIS] QUIT propagation failed:',
+                    error.message
+                );
+            }
+        }
+
         console.log(
-            `[IRIS] ← QUIT ` +
-            `${quit.clientId} ` +
-            `${quit.reason || ''}`
+            `[IRIS] ← QUIT ${quit.clientId} ${quit.reason || ''}`
         );
 
         return true;
@@ -135,7 +163,7 @@ module.exports = function handleQuit(
             error.message
         );
 
-        connection.socket.destroy();
+        connection.socket?.destroy();
 
         return false;
     }

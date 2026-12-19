@@ -1,168 +1,178 @@
+'use strict';
+
 // src/s2s/manager/server/registerIntroducedServer.js
 
-const {
-    STATES
-} = require('../../connection/states.js');
+const { STATES } = require('../../connection/states.js');
+
+function isActiveConnection(connection) {
+    return Boolean(
+        connection &&
+        connection.state === STATES.CONNECTED &&
+        connection.socket &&
+        !connection.socket.destroyed
+    );
+}
 
 module.exports = function registerIntroducedServer(
     manager,
     connection,
     server
 ) {
-    if (!server?.serverId) {
+    if (
+        !manager?.networkManager ||
+        !manager?.networkState ||
+        !connection?.remote?.serverId ||
+        !server?.serverId ||
+        !server?.parentServerId
+    ) {
         return false;
     }
 
-    if (server.serverId === manager.serverId) {
-        return false;
-    }
-
-    if (!server.parentServerId) {
-        return false;
-    }
+    const serverId = server.serverId;
+    const parentServerId = server.parentServerId;
+    const remoteServerId = connection.remote.serverId;
 
     if (
-        server.parentServerId !==
-        connection.remote.serverId
+        serverId === manager.serverId ||
+        serverId === remoteServerId
     ) {
+        return false;
+    }
+
+    // Ilmoittavan yhteyden täytyy olla ilmoitetun parentin yhteys.
+    if (parentServerId !== remoteServerId) {
         console.error(
             `[IRIS] Invalid topology parent: ` +
-            `${server.serverId} → ${server.parentServerId}`
+            `${serverId} → ${parentServerId}`
         );
-
         return false;
     }
 
+    // Parentin pitää olla tunnettu molemmissa rekistereissä.
+    const parentNetwork =
+        manager.networkManager.getServer(parentServerId);
+
+    const parentState =
+        manager.networkState.getServer(parentServerId);
+
+    if (!parentNetwork || !parentState) {
+        console.error(
+            `[IRIS] Unknown topology parent: ${parentServerId}`
+        );
+        return false;
+    }
+
+    // Parentin täytyy olla juuri tämän yhteyden takana.
     if (
-        !Number.isInteger(server.hopCount) ||
-        server.hopCount < 1
+        parentNetwork.connection !== connection ||
+        parentState.connection !== connection
     ) {
+        console.error(
+            `[IRIS] Invalid parent connection: ${parentServerId}`
+        );
+        return false;
+    }
+
+    const parentHopCount = parentState.hopCount;
+
+    if (
+        !Number.isInteger(parentHopCount) ||
+        parentHopCount < 1 ||
+        parentNetwork.hopCount !== parentHopCount
+    ) {
+        console.error(
+            `[IRIS] Invalid parent topology: ${parentServerId}`
+        );
+        return false;
+    }
+
+    const expectedHopCount = parentHopCount + 1;
+
+    if (server.hopCount !== expectedHopCount) {
+        console.error(
+            `[IRIS] Invalid hopCount for ${serverId}: ` +
+            `received=${server.hopCount}, expected=${expectedHopCount}`
+        );
         return false;
     }
 
     const existing =
-        manager.networkManager.getServer(
-            server.serverId
-        );
+        manager.networkManager.getServer(serverId);
 
-    if (existing) {
-        const previousConnection =
-            existing.connection;
+    const previousState =
+        manager.networkState.getServer(serverId);
 
-        const previousConnectionActive =
-            previousConnection &&
-            previousConnection !== connection &&
-            previousConnection.state === STATES.CONNECTED &&
-            previousConnection.socket &&
-            !previousConnection.socket.destroyed;
-
-        if (previousConnectionActive) {
+    // Tarkista molempien rekisterien vanhat yhteydet.
+    for (const previous of [
+        existing?.connection,
+        previousState?.connection
+    ]) {
+        if (
+            previous &&
+            previous !== connection &&
+            isActiveConnection(previous)
+        ) {
             console.error(
-                `[IRIS] Server collision: ${server.serverId}`
+                `[IRIS] Server collision: ${serverId}`
             );
-
             return false;
         }
-
-        manager.networkManager.setConnection(
-            server.serverId,
-            connection
-        );
-
-        manager.networkManager.setStatus(
-            server.serverId,
-            'online'
-        );
-
-        // Päivitä myös NetworkManagerin topologiatiedot.
-        existing.serverName =
-            server.serverName || existing.serverName;
-
-        existing.role =
-            server.serverRole || existing.role;
-
-        existing.parentServerId =
-            server.parentServerId;
-
-        existing.hopCount =
-            server.hopCount;
-
-        const previousNetworkServer =
-            manager.networkState.getServer(
-                server.serverId
-            );
-
-        manager.networkState.addServer({
-            ...previousNetworkServer,
-
-            serverId: server.serverId,
-
-            serverName:
-                server.serverName ||
-                previousNetworkServer?.serverName ||
-                existing.serverName,
-
-            role:
-                server.serverRole ||
-                previousNetworkServer?.role ||
-                existing.role,
-
-            local: false,
-
-            connection,
-
-            parentServerId: server.parentServerId,
-
-            hopCount: server.hopCount
-        });
-
-        console.log(
-            `[IRIS] Server reconnected: ${server.serverId}`
-        );
-
-        return true;
     }
 
-    const entry =
-        manager.networkManager.addServer({
-            serverId: server.serverId,
+    let entry = existing;
 
-            serverName: server.serverName,
-
-            role: server.serverRole,
-
-            parentServerId: server.parentServerId,
-
+    if (!entry) {
+        entry = manager.networkManager.addServer({
+            serverId,
+            serverName: server.serverName || serverId,
+            role: server.serverRole || 'server',
+            parentServerId,
             hopCount: server.hopCount
         });
+    } else {
+        entry.serverName =
+            server.serverName ||
+            entry.serverName ||
+            serverId;
 
-    manager.networkManager.setConnection(
-        entry.serverId,
-        connection
-    );
+        entry.role =
+            server.serverRole ||
+            entry.role ||
+            'server';
 
-    manager.networkManager.setStatus(
-        entry.serverId,
-        'online'
-    );
+        manager.networkManager.updateTopology(
+            serverId,
+            parentServerId,
+            server.hopCount
+        );
+    }
+
+    manager.networkManager.setConnection(serverId, connection);
+    manager.networkManager.setStatus(serverId, 'online');
 
     manager.networkState.addServer({
-        serverId: entry.serverId,
-        serverName: entry.serverName,
-        role: entry.role,
+        ...previousState,
+        serverId,
+        serverName:
+            server.serverName ||
+            previousState?.serverName ||
+            entry.serverName,
+        role:
+            server.serverRole ||
+            previousState?.role ||
+            entry.role,
         local: false,
         connection,
-        parentServerId: entry.parentServerId,
-        hopCount: entry.hopCount
+        parentServerId,
+        hopCount: server.hopCount
     });
 
     console.log(
-        `[IRIS] Topology: ` +
-        `${entry.parentServerId} → ` +
-        `${entry.serverId} ` +
-        `(hop ${entry.hopCount})`
+        `[IRIS] Server registered/reconnected: ${serverId} ` +
+        `(parent=${parentServerId}, hop=${server.hopCount})`
     );
 
+    // Päivitetty topologia levitetään muille yhteyksille.
     manager.propagateServer(
         entry,
         connection

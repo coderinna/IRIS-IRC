@@ -1575,7 +1575,7 @@ await connectPair(
     'iris-01',
     'iris-02'
 );
-
+/*
 console.log(
     '[DEBUG] after iris-01 <-> iris-02',
     JSON.stringify({
@@ -1588,14 +1588,14 @@ console.log(
             'snapshot'
         )
     }, null, 2)
-);
+);*/
 await connectPair(
     workers,
     ports,
     'iris-02',
     'iris-03'
 );
-
+/*
 console.log(
     '[DEBUG] after iris-02 <-> iris-03',
     JSON.stringify({
@@ -1612,7 +1612,7 @@ console.log(
             'snapshot'
         )
     }, null, 2)
-);
+);*/
 
         // Rebuild test client state.
         for (

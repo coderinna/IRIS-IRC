@@ -1,7 +1,10 @@
 // src/s2s/connection/handlers/part.js
 
+const crypto = require('crypto');
+
 const {
-    decodePart
+    decodePart,
+    encodePart
 } = require('../../messages/part');
 
 module.exports = function handlePart(
@@ -9,44 +12,33 @@ module.exports = function handlePart(
     frame
 ) {
     try {
-        const part =
-            decodePart(frame.payload);
+        const part = decodePart(frame.payload);
 
         if (!connection.manager) {
-            throw new Error(
-                'S2S manager is not available'
-            );
+            throw new Error('S2S manager is not available');
         }
 
         if (!connection.manager.networkManager) {
-            throw new Error(
-                'Network manager is not available'
-            );
+            throw new Error('Network manager is not available');
         }
 
-        if (!connection.remote.serverId) {
-            throw new Error(
-                'Remote server identity is not available'
-            );
+        if (!connection.remote?.serverId) {
+            throw new Error('Remote server identity is not available');
         }
 
-        if (
-            part.serverId !==
-            connection.remote.serverId
-        ) {
+        if (part.serverId !== connection.remote.serverId) {
             throw new Error(
                 'PART server ID does not match remote server'
             );
         }
 
-        const networkManager =
-            connection.manager.networkManager;
+        const manager = connection.manager;
+        const networkManager = manager.networkManager;
 
-        const client =
-            networkManager.getClient(
-                part.serverId,
-                part.clientId
-            );
+        const client = networkManager.getClient(
+            part.serverId,
+            part.clientId
+        );
 
         if (!client) {
             throw new Error(
@@ -54,18 +46,13 @@ module.exports = function handlePart(
             );
         }
 
-        if (
-            client.connection !== connection
-        ) {
+        if (client.connection !== connection) {
             throw new Error(
                 'Remote client does not belong to this connection'
             );
         }
 
-        const channel =
-            networkManager.getChannel(
-                part.channel
-            );
+        const channel = networkManager.getChannel(part.channel);
 
         if (!channel) {
             throw new Error(
@@ -79,48 +66,84 @@ module.exports = function handlePart(
             );
         }
 
-        const localChannel =
-            connection.manager
-                .getLocalChannels()
-                .find(
-                    localChannel =>
-                        localChannel.name ===
-                        part.channel
-                );
+        const localChannel = manager
+            .getLocalChannels()
+            .find(item => item.name === part.channel);
 
         if (localChannel) {
-            const nick =
-                client.nick || '*';
-
-            const user =
-                client.user || '*';
-
-            const host =
-                client.host || 'localhost';
+            const nick = client.nick || '*';
+            const user = client.user || '*';
+            const host = client.host || 'localhost';
 
             const partMessage =
                 `:${nick}!${user}@${host} PART ${part.channel}` +
                 (part.reason ? ` :${part.reason}` : '');
 
-            for (
-                const localClient
-                of localChannel.getMembers()
-            ) {
-                localClient.send(
-                    partMessage
-                );
+            for (const localClient of localChannel.getMembers()) {
+                localClient.send(partMessage);
             }
         }
 
+        // Päivitä tämän palvelimen kanavatila.
         networkManager.removeClientFromChannel(
             part.channel,
             client
         );
 
+        // Välitä PART muille palvelimille.
+        // Säilytä alkuperäinen messageId silmukoiden estämiseksi.
+        const messageId =
+            frame.messageId || crypto.randomBytes(16);
+
+        for (const nextConnection of manager.connections) {
+            if (nextConnection === connection) {
+                continue;
+            }
+
+            if (
+                nextConnection.state !== 'connected' ||
+                !nextConnection.socket ||
+                nextConnection.socket.destroyed
+            ) {
+                continue;
+            }
+
+            try {
+                const sequence =
+                    nextConnection.nextSendSequence();
+
+                const nextFrame = encodePart(
+                    {
+                        clientId: part.clientId,
+                        channel: part.channel,
+                        reason: part.reason || '',
+                        serverId: part.serverId
+                    },
+                    messageId,
+                    sequence
+                );
+
+                nextConnection.sendTrackedFrame(
+                    nextFrame,
+                    messageId
+                );
+
+                console.log(
+                    `[IRIS] → PART ${part.clientId} ` +
+                    `${part.channel} ` +
+                    `via ${nextConnection.remote?.serverId}`
+                );
+
+            } catch (error) {
+                console.error(
+                    '[IRIS] PART propagation failed:',
+                    error.message
+                );
+            }
+        }
+
         console.log(
-            `[IRIS] ← PART ` +
-            `${part.clientId} ` +
-            `${part.channel}`
+            `[IRIS] ← PART ${part.clientId} ${part.channel}`
         );
 
         return true;
@@ -131,7 +154,7 @@ module.exports = function handlePart(
             error.message
         );
 
-        connection.socket.destroy();
+        connection.socket?.destroy();
 
         return false;
     }
