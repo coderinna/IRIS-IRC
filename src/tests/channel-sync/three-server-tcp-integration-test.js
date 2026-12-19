@@ -1,30 +1,20 @@
-/*
-# Mitä testi tekee?
-
-käynnistää kolme erillistä Node.js-prosessia
-muodostaa kaksi oikeaa TCP-S2S-yhteyttä
-todentaa palvelimet TrustRegistry-rekisterillä
-synkronoida kolmen käyttäjän kanavatila
-poistaa Niinuska kanavalta iris-02:lla
-tarkistaa poistuminen iris-01:llä ja iris-03:ll
-sulkea kaikki yhteydet ja prosessit myös virhetilanteessa.
-
-/*/
-
 
 'use strict';
-// Kolme toisistaan ​​riippumatonta IRIS-prosessia.
+
+// Kolme toisistaan riippumatonta IRIS-prosessia.
 // Kaksi todellista TCP-pohjaista S2S-yhteyttä:
 // iris-01 <-> iris-02 <-> iris-03
 //
 // Testit:
 // - Todellinen S2S-kättely (HELLO/AUTH/SERVER/READY)
+// - TrustRegistry-validointi
 // - TCP-pohjaiset CHANNEL_STATE-kehykset
 // - Kanavajäsenyys kolmen palvelimen välillä
+// - ACK:n katoaminen ja ACK-timeout
+// - TCP-yhteyden palautuminen
+// - CHANNEL_STATE-resynkronointi
 // - TCP-pohjaisen PART-viestin välittyminen
 // - Prosessien ja yhteyksien siivous
-//
-// Olemassa olevia testejä tai tuotantotiedostoja ei muuteta.
 
 const assert = require('node:assert/strict');
 const net = require('node:net');
@@ -101,7 +91,7 @@ async function waitUntil(check, description, timeout = TIMEOUT) {
     const started = Date.now();
 
     while (Date.now() - started < timeout) {
-     if (await check()) {
+        if (await check()) {
             return;
         }
 
@@ -111,7 +101,9 @@ async function waitUntil(check, description, timeout = TIMEOUT) {
     throw new Error(`Timeout: ${description}`);
 }
 
-
+// ============================================================
+// WORKER PROCESS
+// ============================================================
 
 async function runWorker() {
     const serverId = process.argv[3];
@@ -127,27 +119,27 @@ async function runWorker() {
     const networkManager = new NetworkManager();
     const trustRegistry = new TrustRegistry();
 
-    // Lisää kaikki muut palvelimet luotetuiksi.
-for (const server of SERVERS) {
-    if (server.serverId === serverId) {
-        continue;
+    for (const server of SERVERS) {
+        if (server.serverId === serverId) {
+            continue;
+        }
+
+        trustRegistry.addServer({
+            serverId: server.serverId,
+            secret: server.secret,
+            permissions: {
+                connect: true,
+                introduce: true,
+                route: true,
+                sync: true
+            }
+        });
     }
 
-    trustRegistry.addServer({
-        serverId: server.serverId,
-        secret: server.secret,
-        permissions: {
-            connect: true,
-            introduce: true,
-            route: true,
-            sync: true
-        }
-    });
-}
-
-    // Varmista TrustRegistry ennen yhteyksien muodostamista.
     for (const server of SERVERS) {
-        if (server.serverId === serverId) continue;
+        if (server.serverId === serverId) {
+            continue;
+        }
 
         const trusted = trustRegistry.getServer(server.serverId);
 
@@ -210,7 +202,8 @@ for (const server of SERVERS) {
             'multiserver',
             'channel-sync'
         ],
-pendingAckTimeout: 5_000,
+
+        pendingAckTimeout: 5000,
         authToken: definition.secret,
         manager,
         networkManager,
@@ -219,7 +212,6 @@ pendingAckTimeout: 5_000,
         serverPolicy: manager.serverPolicy
     };
 
-    // Rekisteröi paikallinen Client ennen TCP-kättelyä.
     handleClient(manager, localClient);
 
     const localEntry = networkManager.getClient(
@@ -232,63 +224,60 @@ pendingAckTimeout: 5_000,
     }
 
     networkManager.addClientToChannel(CHANNEL_NAME, localEntry);
-function monitorConnection(connection) {
-    const socket = connection.socket;
-    const originalSocketDestroy = socket.destroy.bind(socket);
 
-        // Test-only ACK interception.
-    // The original S2S implementation remains unchanged.
-    connection.dropAckResponses = false;
+    function monitorConnection(connection) {
+        const socket = connection.socket;
+        const originalSocketDestroy = socket.destroy.bind(socket);
 
-    const originalSendAck =
-        connection.sendAck.bind(connection);
+        connection.dropAckResponses = false;
 
-    connection.sendAck = acknowledgedMessageId => {
-        if (connection.dropAckResponses) {
-            console.log(
-                `[TEST] Dropping ACK from ${serverId} to ` +
-                `${connection.remote?.serverId}`
+        const originalSendAck =
+            connection.sendAck.bind(connection);
+
+        connection.sendAck = acknowledgedMessageId => {
+            if (connection.dropAckResponses) {
+                console.log(
+                    `[TEST] Dropping ACK from ${serverId} to ` +
+                    `${connection.remote?.serverId}`
+                );
+
+                return false;
+            }
+
+            return originalSendAck(acknowledgedMessageId);
+        };
+
+        socket.destroy = function (...args) {
+            console.error(
+                '[TCP DEBUG] SOCKET.DESTROY CALLED',
+                'local:', serverId,
+                'remote:', connection.remote?.serverId,
+                'state:', connection.state,
+                'destroyed:', socket.destroyed
             );
 
-            return false;
-        }
+            return originalSocketDestroy(...args);
+        };
 
-        return originalSendAck(acknowledgedMessageId);
-    };
+        socket.on('close', hadError => {
+            console.error(
+                '[TCP DEBUG] SOCKET CLOSED',
+                serverId,
+                'remote:', connection.remote?.serverId,
+                'hadError:', hadError,
+                'state:', connection.state
+            );
+        });
 
-    socket.destroy = function (...args) {
-        console.error(
-            '[TCP DEBUG] SOCKET.DESTROY CALLED',
-            'local:', serverId,
-            'remote:', connection.remote?.serverId,
-            'state:', connection.state,
-            'destroyed:', socket.destroyed
-        );
-
-        console.trace('[TCP DEBUG] SOCKET.DESTROY CALL STACK');
-
-        return originalSocketDestroy(...args);
-    };
-
-    socket.on('close', hadError => {
-        console.error(
-            '[TCP DEBUG] SOCKET CLOSED',
-            serverId,
-            'remote:', connection.remote?.serverId,
-            'hadError:', hadError,
-            'state:', connection.state
-        );
-    });
-
-    socket.on('error', error => {
-        console.error(
-            '[TCP DEBUG] SOCKET ERROR',
-            serverId,
-            'remote:', connection.remote?.serverId,
-            error
-        );
-    });
-}
+        socket.on('error', error => {
+            console.error(
+                '[TCP DEBUG] SOCKET ERROR',
+                serverId,
+                'remote:', connection.remote?.serverId,
+                error
+            );
+        });
+    }
 
     const listener = net.createServer(socket => {
         const connection = new S2SConnection(
@@ -355,11 +344,11 @@ function monitorConnection(connection) {
         return true;
     }
 
-    // Testin transitiiviset asiakasidentiteetit.
-    // Tämä ei simuloi TCP-yhteyttä: S2S-yhteydet ovat oikeita TCP-yhteyksiä.
     function seedRemoteClients() {
         for (const server of SERVERS) {
-            if (server.serverId === serverId) continue;
+            if (server.serverId === serverId) {
+                continue;
+            }
 
             const nextHop =
                 serverId === 'iris-02'
@@ -369,16 +358,8 @@ function monitorConnection(connection) {
             const connection = findConnection(nextHop);
 
             if (!connection) {
-                const states = [...manager.connections].map(item => ({
-                    remote: item.remote?.serverId,
-                    state: item.state,
-                    destroyed: item.socket.destroyed
-                }));
-
                 throw new Error(
-                    `Missing TCP route from ${serverId} to ${server.serverId}. ` +
-                    `Expected next hop: ${nextHop}. ` +
-                    `Connections: ${JSON.stringify(states)}`
+                    `Missing TCP route from ${serverId} to ${server.serverId}`
                 );
             }
 
@@ -403,63 +384,61 @@ function monitorConnection(connection) {
         }
     }
 
- function sendChannelState() {
-    // Muodosta täydellinen kolmen jäsenen kanavatila
-    // keskimmäisellä palvelimella (iris-02).
-    for (const server of SERVERS) {
-        const client = networkManager.getClient(
-            server.serverId,
-            server.clientId
-        );
+    function sendChannelState() {
+        for (const server of SERVERS) {
+            const client = networkManager.getClient(
+                server.serverId,
+                server.clientId
+            );
 
-        if (!client) {
-            throw new Error(
-                `Missing client before CHANNEL_STATE: ` +
-                `${server.serverId}:${server.clientId}`
+            if (!client) {
+                throw new Error(
+                    `Missing client before CHANNEL_STATE: ` +
+                    `${server.serverId}:${server.clientId}`
+                );
+            }
+
+            networkManager.addClientToChannel(
+                CHANNEL_NAME,
+                client
             );
         }
 
-        networkManager.addClientToChannel(
-            CHANNEL_NAME,
-            client
-        );
-    }
+        const members = SERVERS.map(server => ({
+            clientId: server.clientId,
+            nick: server.nick,
+            serverId: server.serverId
+        }));
 
-    const members = SERVERS.map(server => ({
-        clientId: server.clientId,
-        nick: server.nick,
-        serverId: server.serverId
-    }));
+        const state = channel.getState();
 
-    const state = channel.getState();
+        for (const connection of manager.connections) {
+            if (
+                connection.state !== STATES.CONNECTED ||
+                connection.socket.destroyed
+            ) {
+                continue;
+            }
 
-    for (const connection of manager.connections) {
-        if (
-            connection.state !== STATES.CONNECTED ||
-            connection.socket.destroyed
-        ) {
-            continue;
+            const messageId = crypto.randomBytes(16);
+            const sequence = connection.nextSendSequence();
+
+            const frame = encodeChannelState(
+                {
+                    channel: CHANNEL_NAME,
+                    topic: channel.getTopic(),
+                    state,
+                    ownerServerId: 'iris-01',
+                    servers: SERVERS.map(server => server.serverId),
+                    members
+                },
+                messageId,
+                sequence
+            );
+
+            connection.sendTrackedFrame(frame, messageId);
         }
-
-        const messageId = crypto.randomBytes(16);
-        const sequence = connection.nextSendSequence();
-
-        const frame = encodeChannelState(
-            {
-                channel: CHANNEL_NAME,
-                topic: channel.getTopic(),
-                state,
-                ownerServerId: 'iris-01',
-                servers: SERVERS.map(server => server.serverId),
-                members
-            },
-            messageId,
-            sequence
-        );
-
-        connection.sendTrackedFrame(frame, messageId);
     }
-}
 
     function snapshot() {
         const remoteChannel = networkManager.getChannel(CHANNEL_NAME);
@@ -477,7 +456,9 @@ function monitorConnection(connection) {
             connectionStates: [...manager.connections].map(connection => ({
                 remoteServerId: connection.remote.serverId,
                 state: connection.state,
-                destroyed: connection.socket.destroyed
+                destroyed: connection.socket.destroyed,
+                pendingAckCount: connection.pendingAcks.size,
+                pendingAckTimeout: connection.pendingAckTimeout
             })),
 
             members: remoteChannel
@@ -526,15 +507,14 @@ function monitorConnection(connection) {
             let result;
 
             switch (command) {
-                                case 'drop-acks': {
+                case 'drop-acks': {
                     const connection = findConnection(
                         message.remoteServerId
                     );
 
                     if (!connection) {
                         throw new Error(
-                            `No active connection to ` +
-                            `${message.remoteServerId}`
+                            `No active connection to ${message.remoteServerId}`
                         );
                     }
 
@@ -548,6 +528,7 @@ function monitorConnection(connection) {
 
                     break;
                 }
+
                 case 'connect':
                     result = await connectTo(
                         message.port,
@@ -623,9 +604,8 @@ function monitorConnection(connection) {
     });
 }
 
-
 // ============================================================
-// PARENT TEST 
+// PARENT TEST
 // ============================================================
 
 let nextRequestId = 0;
@@ -727,7 +707,6 @@ async function runParentTest() {
     const ports = new Map();
 
     try {
-        // Start three genuinely independent Node.js processes.
         for (const server of SERVERS) {
             const worker = fork(
                 __filename,
@@ -749,7 +728,7 @@ async function runParentTest() {
 
             pass(`${server.serverId} process started`);
         }
-// Muodosta täsmälleen kaksi todellista TCP-yhteyttä.
+
         await rpc(workers.get('iris-01'), 'connect', {
             port: ports.get('iris-02'),
             remoteServerId: 'iris-02'
@@ -774,53 +753,30 @@ async function runParentTest() {
 
         await sleep(500);
 
-// Tarkistetaan kaikkien palvelinten yhteydet ennen seed-vaihetta.
-for (const [serverId, worker] of workers) {
-    const state = await rpc(worker, 'snapshot');
+        for (const [serverId, worker] of workers) {
+            const state = await rpc(worker, 'snapshot');
 
-    console.log(
-        `[TCP DEBUG] BEFORE SEED ${serverId}`,
-        JSON.stringify(state, null, 2)
-    );
-}
+            console.log(
+                `[TCP DEBUG] BEFORE SEED ${serverId}`,
+                JSON.stringify(state, null, 2)
+            );
+        }
 
-/* Alkuperäinen seed-vaihe – älä muuta tätä.
-for (const worker of workers.values()) {
-    await rpc(worker, 'seed');
-}
-*/
-console.log(
-    '📌 [DEBUG] RECOVERY TCP CONNECTIONS RESTORED'
-);
+        console.log(
+            '📌 [DEBUG] RECOVERY TCP CONNECTIONS RESTORED'
+        );
 
-console.log(
-    '[DEBUG] RECOVERY STATE BEFORE RESYNC',
-    JSON.stringify({
-        iris01: await rpc(
-            workers.get('iris-01'),
-            'snapshot'
-        ),
-        iris02: await rpc(
-            workers.get('iris-02'),
-            'snapshot'
-        ),
-        iris03: await rpc(
-            workers.get('iris-03'),
-            'snapshot'
-        )
-    }, null, 2)
-);
+        console.log(
+            '[DEBUG] RECOVERY STATE BEFORE RESYNC',
+            JSON.stringify({
+                iris01: await rpc(workers.get('iris-01'), 'snapshot'),
+                iris02: await rpc(workers.get('iris-02'), 'snapshot'),
+                iris03: await rpc(workers.get('iris-03'), 'snapshot')
+            }, null, 2)
+        );
 
-// Do NOT seed here.
-// Let S2S synchronization restore the state.
-
-
-// iris-02 lähettää täydellisen kanavatilan
-// molemmille todellisille TCP-naapureille.
-await rpc(
-    workers.get('iris-02'),
-    'send-state'
-);
+        // iris-02 lähettää täydellisen kanavatilan naapureilleen.
+        await rpc(workers.get('iris-02'), 'send-state');
 
         await waitUntil(async () => {
             const snapshots = await Promise.all(
@@ -840,11 +796,6 @@ await rpc(
                 'snapshot'
             );
 
-            console.log(
-                `[TCP DEBUG] FINAL STATE ${server.serverId}`,
-                JSON.stringify(snapshot, null, 2)
-            );
-
             assert.equal(snapshot.members.length, 3);
 
             for (const expected of SERVERS) {
@@ -860,14 +811,13 @@ await rpc(
             pass(`${server.serverId} has all three channel members`);
         }
 
-                // ====================================================
+        // ====================================================
         // ACK TIMEOUT + TCP RECONNECT + CHANNEL STATE RESYNC
         // ====================================================
 
         log('Starting ACK timeout recovery test');
 
-        // iris-01 käsittelee CHANNEL_STATE-kehyksen,
-        // mutta pudottaa siitä lähetettävän ACK:n.
+        // Estetään ACK:n lähettäminen iris-01 -> iris-02.
         await rpc(
             workers.get('iris-01'),
             'drop-acks',
@@ -879,7 +829,6 @@ await rpc(
 
         pass('ACK responses disabled on iris-01');
 
-        // iris-02 lähettää kanavatilan molemmille naapureille.
         await rpc(
             workers.get('iris-02'),
             'send-state'
@@ -887,7 +836,52 @@ await rpc(
 
         pass('CHANNEL_STATE sent with ACK suppression enabled');
 
-        // Odotetaan, että iris-02 sulkee yhteyden.
+        // Odotetaan, että iris-02:lla on pending ACK.
+        await waitUntil(async () => {
+            const state = await rpc(
+                workers.get('iris-02'),
+                'snapshot'
+            );
+
+            const connection = state.connectionStates.find(
+                item => item.remoteServerId === 'iris-01'
+            );
+
+            return Boolean(
+                connection &&
+                connection.pendingAckCount > 0
+            );
+        }, 'pending ACK registered on iris-02');
+
+        const beforeTimeout = await rpc(
+            workers.get('iris-02'),
+            'snapshot'
+        );
+
+        console.log(
+            '[ACK DEBUG] iris-02 BEFORE TIMEOUT',
+            JSON.stringify(beforeTimeout.connectionStates, null, 2)
+        );
+
+        const pendingConnection = beforeTimeout.connectionStates.find(
+            item => item.remoteServerId === 'iris-01'
+        );
+
+        assert.ok(
+            pendingConnection,
+            'iris-02 must have a connection to iris-01'
+        );
+
+        assert.ok(
+            pendingConnection.pendingAckCount > 0,
+            'iris-02 must have an unacknowledged frame'
+        );
+
+        pass(
+            `Pending ACK confirmed: ${pendingConnection.pendingAckCount}`
+        );
+
+        // Odotetaan todellista timeoutia.
         await waitForConnectionClosed(
             workers.get('iris-02'),
             'iris-01'
@@ -895,7 +889,6 @@ await rpc(
 
         pass('ACK timeout closed iris-02 -> iris-01 connection');
 
-        // Varmistetaan myös vastakkaisen pään sulkeutuminen.
         await waitForConnectionClosed(
             workers.get('iris-01'),
             'iris-02'
@@ -903,7 +896,8 @@ await rpc(
 
         pass('iris-01 observed TCP connection closure');
 
-        // Uusi yhteys muodostetaan iris-01:n aloitteesta.
+        // Palautetaan ACK-vastaukset ennen reconnectia.
+        // Uusi yhteys saa normaalin ACK-käsittelyn.
         await rpc(
             workers.get('iris-01'),
             'connect',
@@ -923,7 +917,7 @@ await rpc(
 
         pass('TCP connection recovered after ACK timeout');
 
-        // Lähetetään kanavatila uudelleen palautuneessa verkossa.
+        // Lähetetään kanavatila uudelleen.
         await rpc(
             workers.get('iris-02'),
             'send-state'
@@ -970,7 +964,10 @@ await rpc(
 
         log('ACK TIMEOUT RECOVERY: ALL PASS');
 
-        // Niinuska lähteee bye bye iris-02.
+        // ====================================================
+        // PART PROPAGATION
+        // ====================================================
+
         await rpc(
             workers.get('iris-02'),
             'part'
