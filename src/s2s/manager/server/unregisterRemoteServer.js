@@ -1,10 +1,7 @@
 
-const { STATES } = require('../../connection/states.js');
+'use strict';
 
-module.exports = function unregisterRemoteServer(
-    manager,
-    connection
-) {
+function unregisterRemoteServer(manager, connection) {
     if (
         !manager?.networkManager ||
         !manager?.networkState ||
@@ -14,54 +11,63 @@ module.exports = function unregisterRemoteServer(
     }
 
     const serverId = connection.remote.serverId;
+    const networkManager = manager.networkManager;
+    const networkState = manager.networkState;
 
-    const networkServer =
-        manager.networkManager.getServer(serverId);
+    const server = networkManager.getServer(serverId);
+    const stateServer = networkState.getServer(serverId);
 
-    const stateServer =
-        manager.networkState.getServer(serverId);
-
-    if (!networkServer && !stateServer) {
+    if (!server && !stateServer) {
         return false;
     }
 
-    // Vanhan yhteyden sulkeutuminen ei saa muuttaa
-    // uudempaan yhteysobjektiin sidottua palvelintietuetta.
-    const hasReplacementConnection = [
-        networkServer,
-        stateServer
-    ].some(
-        server =>
-            server?.connection &&
-            server.connection !== connection
-    );
-
-    if (hasReplacementConnection) {
+    // Vanhan yhteyden sulkeutuminen ei saa poistaa
+    // uudempaan yhteysobjektiin sidottua palvelinta.
+    if (
+        (server?.connection && server.connection !== connection) ||
+        (stateServer?.connection && stateServer.connection !== connection)
+    ) {
         return false;
     }
 
-    // Päivitä NetworkManager.
-    if (networkServer) {
-        manager.networkManager.setConnection(
-            serverId,
-            null
-        );
+    let cleared = false;
 
-        manager.networkManager.setStatus(
-            serverId,
-            'offline'
+    // Tyhjennä kaikki NetworkManager-tietueet,
+    // jotka käyttävät sulkeutuvaa yhteyttä.
+    for (const entry of networkManager.getServers()) {
+        if (entry.connection !== connection) {
+            continue;
+        }
+
+        networkManager.setConnection(entry.serverId, null);
+        networkManager.setStatus(entry.serverId, 'offline');
+
+        cleared = true;
+    }
+
+    // Tyhjennä vastaavasti NetworkState-tietueet.
+    // Topologiatiedot säilyvät ennallaan.
+    for (const entry of networkState.values()) {
+        if (entry.connection !== connection) {
+            continue;
+        }
+
+        networkState.addServer({
+            ...entry,
+            connection: null,
+            status: 'offline'
+        });
+
+        cleared = true;
+    }
+
+    if (cleared) {
+        console.log(
+            `[IRIS] Marked disconnected server offline: ${serverId}`
         );
     }
 
-    // Päivitä myös NetworkState, jota getRoute() käyttää.
-    if (stateServer) {
-        stateServer.connection = null;
-        stateServer.status = 'offline';
-    }
+    return cleared;
+}
 
-    console.log(
-        `[IRIS] Marked disconnected server offline: ${serverId}`
-    );
-
-    return true;
-};
+module.exports = unregisterRemoteServer;

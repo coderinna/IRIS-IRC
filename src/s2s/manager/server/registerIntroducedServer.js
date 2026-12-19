@@ -1,6 +1,8 @@
-
 // src/s2s/manager/server/registerIntroducedServer.js
-const { STATES } = require('../../connection/states.js');
+
+const {
+    STATES
+} = require('../../connection/states.js');
 
 module.exports = function registerIntroducedServer(
     manager,
@@ -35,137 +37,6 @@ module.exports = function registerIntroducedServer(
         !Number.isInteger(server.hopCount) ||
         server.hopCount < 1
     ) {
-        return false;
-    }
-
-    const existing =
-        manager.networkManager.getServer(
-            server.serverId
-        );
-
-
-if (existing) {
-    const previousConnection =
-        existing.connection;
-
-    const previousConnectionActive =
-        previousConnection &&
-        previousConnection !== connection &&
-        previousConnection.state === STATES.CONNECTED &&
-        previousConnection.socket &&
-        !previousConnection.socket.destroyed;
-
-    if (previousConnectionActive) {
-        console.error(
-            `[IRIS] Server collision: ${server.serverId}`
-        );
-
-        return false;
-    }
-
-    manager.networkManager.setConnection(
-        server.serverId,
-        connection
-    );
-
-    manager.networkManager.setStatus(
-        server.serverId,
-        'online'
-    );
-
-    console.log(
-        `[IRIS] Server reconnected: ${server.serverId}`
-    );
-
-    return true;
-}
-
-
-    const entry =
-        manager.networkManager.addServer({
-            serverId:
-                server.serverId,
-
-            serverName:
-                server.serverName,
-
-            role:
-                server.serverRole,
-
-            parentServerId:
-                server.parentServerId,
-
-            hopCount:
-                server.hopCount
-        });
-
-    manager.networkManager.setConnection(
-        entry.serverId,
-        connection
-    );
-
-    manager.networkManager.setStatus(
-        entry.serverId,
-        'online'
-    );
-
-    manager.networkState.addServer({
-        serverId:
-            entry.serverId,
-
-        serverName:
-            entry.serverName,
-
-        role:
-            entry.role,
-
-        local: false,
-
-        connection,
-
-        parentServerId:
-            entry.parentServerId,
-
-        hopCount:
-            entry.hopCount
-    });
-
-    console.log(
-        `[IRIS] Topology: ` +
-        `${entry.parentServerId} → ` +
-        `${entry.serverId} ` +
-        `(hop ${entry.hopCount})`
-    );
-
-    console.log(
-        `[IRIS] 🔥 ABOUT TO PROPAGATE ` +
-        `${entry.serverId} via ` +
-        `${connection.remote.serverId}`
-    );
-
-    manager.propagateServer(
-        entry,
-        connection
-    );
-
-    return true;
-};
-
-/*
-module.exports = function registerIntroducedServer(
-    manager,
-    connection,
-    server
-) {
-    if (!server?.serverId) {
-        return false;
-    }
-
-    if (server.serverId === manager.serverId) {
-        return false;
-    }
-
-    if (!server.parentServerId) {
         return false;
     }
 
@@ -175,49 +46,100 @@ module.exports = function registerIntroducedServer(
         );
 
     if (existing) {
-        console.error(
-            `[IRIS] Server collision: ${server.serverId}`
+        const previousConnection =
+            existing.connection;
+
+        const previousConnectionActive =
+            previousConnection &&
+            previousConnection !== connection &&
+            previousConnection.state === STATES.CONNECTED &&
+            previousConnection.socket &&
+            !previousConnection.socket.destroyed;
+
+        if (previousConnectionActive) {
+            console.error(
+                `[IRIS] Server collision: ${server.serverId}`
+            );
+
+            return false;
+        }
+
+        manager.networkManager.setConnection(
+            server.serverId,
+            connection
         );
 
-        return false;
-    }
-
-    if (
-        server.parentServerId !==
-        connection.remote.serverId
-    ) {
-        console.error(
-            `[IRIS] Invalid topology parent: ` +
-            `${server.serverId} → ${server.parentServerId}`
+        manager.networkManager.setStatus(
+            server.serverId,
+            'online'
         );
 
-        return false;
-    }
+        // Päivitä myös NetworkManagerin topologiatiedot.
+        existing.serverName =
+            server.serverName || existing.serverName;
 
-    if (
-        !Number.isInteger(server.hopCount) ||
-        server.hopCount < 1
-    ) {
-        return false;
+        existing.role =
+            server.serverRole || existing.role;
+
+        existing.parentServerId =
+            server.parentServerId;
+
+        existing.hopCount =
+            server.hopCount;
+
+        const previousNetworkServer =
+            manager.networkState.getServer(
+                server.serverId
+            );
+
+        manager.networkState.addServer({
+            ...previousNetworkServer,
+
+            serverId: server.serverId,
+
+            serverName:
+                server.serverName ||
+                previousNetworkServer?.serverName ||
+                existing.serverName,
+
+            role:
+                server.serverRole ||
+                previousNetworkServer?.role ||
+                existing.role,
+
+            local: false,
+
+            connection,
+
+            parentServerId: server.parentServerId,
+
+            hopCount: server.hopCount
+        });
+
+        console.log(
+            `[IRIS] Server reconnected: ${server.serverId}`
+        );
+
+        return true;
     }
 
     const entry =
         manager.networkManager.addServer({
-            serverId:
-                server.serverId,
+            serverId: server.serverId,
 
-            serverName:
-                server.serverName,
+            serverName: server.serverName,
 
-            role:
-                server.serverRole,
+            role: server.serverRole,
 
-            parentServerId:
-                server.parentServerId,
+            parentServerId: server.parentServerId,
 
-            hopCount:
-                server.hopCount
+            hopCount: server.hopCount
         });
+
+    manager.networkManager.setConnection(
+        entry.serverId,
+        connection
+    );
 
     manager.networkManager.setStatus(
         entry.serverId,
@@ -225,24 +147,13 @@ module.exports = function registerIntroducedServer(
     );
 
     manager.networkState.addServer({
-        serverId:
-            entry.serverId,
-
-        serverName:
-            entry.serverName,
-
-        role:
-            entry.role,
-
+        serverId: entry.serverId,
+        serverName: entry.serverName,
+        role: entry.role,
         local: false,
-
-        connection: null,
-
-        parentServerId:
-            entry.parentServerId,
-
-        hopCount:
-            entry.hopCount
+        connection,
+        parentServerId: entry.parentServerId,
+        hopCount: entry.hopCount
     });
 
     console.log(
@@ -251,9 +162,7 @@ module.exports = function registerIntroducedServer(
         `${entry.serverId} ` +
         `(hop ${entry.hopCount})`
     );
-console.log(
-    `[IRIS] 🔥 ABOUT TO PROPAGATE ${entry.serverId} via ${connection.remote.serverId}`
-);
+
     manager.propagateServer(
         entry,
         connection
@@ -261,4 +170,3 @@ console.log(
 
     return true;
 };
-*/

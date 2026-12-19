@@ -1,4 +1,6 @@
-// src/s2s/network/routing/routes/get-route.js
+
+'use strict';
+
 // src/s2s/network/routing/routes/get-route.js
 
 const {
@@ -14,10 +16,7 @@ function isActiveConnection(connection) {
     );
 }
 
-module.exports = function getRoute(
-    resolver,
-    serverId
-) {
+module.exports = function getRoute(resolver, serverId) {
     if (!serverId) {
         return null;
     }
@@ -41,25 +40,20 @@ module.exports = function getRoute(
     }
 
     // Parent connection
-    const parentServerId =
-        server.parentServerId;
+    const parentServerId = server.parentServerId;
 
     if (!parentServerId) {
         return null;
     }
 
     const parent =
-        manager.networkState.getServer(
-            parentServerId
-        );
+        manager.networkState.getServer(parentServerId);
 
     if (!parent) {
         return null;
     }
 
-    if (!isActiveConnection(parent.connection)) {
-        return null;
-    }
-
-    return parent.connection;
+    return isActiveConnection(parent.connection)
+        ? parent.connection
+        : null;
 };

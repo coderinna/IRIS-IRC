@@ -1,5 +1,9 @@
 // src/s2s/manager/server/registerRemoteServer.js
 
+const {
+    STATES
+} = require('../../connection/states.js');
+
 module.exports = function registerRemoteServer(
     manager,
     connection
@@ -16,15 +20,20 @@ module.exports = function registerRemoteServer(
     }
 
     const existing =
-        manager.networkManager.getServer(
-            serverId
-        );
+        manager.networkManager.getServer(serverId);
 
     if (existing) {
-        if (
-            existing.connection &&
-            existing.connection !== connection
-        ) {
+        const previousConnection =
+            existing.connection;
+
+        const previousConnectionActive =
+            previousConnection &&
+            previousConnection !== connection &&
+            previousConnection.state === STATES.CONNECTED &&
+            previousConnection.socket &&
+            !previousConnection.socket.destroyed;
+
+        if (previousConnectionActive) {
             console.error(
                 `[IRIS] Server collision: ${serverId}`
             );
@@ -42,18 +51,56 @@ module.exports = function registerRemoteServer(
             'online'
         );
 
+        const previousNetworkServer =
+            manager.networkState.getServer(serverId);
+
+        manager.networkState.addServer({
+            ...previousNetworkServer,
+
+            serverId,
+
+            serverName:
+                connection.remote.serverName ||
+                previousNetworkServer?.serverName ||
+                serverId,
+
+            role:
+                connection.remote.serverRole ||
+                previousNetworkServer?.role ||
+                'server',
+
+            local: false,
+
+            connection,
+
+            parentServerId:
+                previousNetworkServer?.parentServerId ||
+                manager.serverId,
+
+            hopCount:
+                previousNetworkServer?.hopCount ?? 1
+        });
+
+        console.log(
+            `[IRIS] Server reconnected: ${serverId}`
+        );
+
         return true;
     }
 
     const server =
         manager.networkManager.addServer({
             serverId,
+
             serverName:
                 connection.remote.serverName,
+
             role:
                 connection.remote.serverRole,
+
             parentServerId:
                 manager.serverId,
+
             hopCount: 1
         });
 
@@ -68,24 +115,13 @@ module.exports = function registerRemoteServer(
     );
 
     manager.networkState.addServer({
-        serverId:
-            server.serverId,
-
-        serverName:
-            server.serverName,
-
-        role:
-            server.role,
-
+        serverId: server.serverId,
+        serverName: server.serverName,
+        role: server.role,
         local: false,
-
         connection,
-
-        parentServerId:
-            server.parentServerId,
-
-        hopCount:
-            server.hopCount
+        parentServerId: server.parentServerId,
+        hopCount: server.hopCount
     });
 
     console.log(
