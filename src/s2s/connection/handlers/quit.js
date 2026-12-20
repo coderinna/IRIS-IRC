@@ -1,3 +1,4 @@
+
 // src/s2s/connection/handlers/quit.js
 
 const crypto = require('crypto');
@@ -15,26 +16,27 @@ module.exports = function handleQuit(
         const quit = decodeQuit(frame.payload);
 
         if (!connection.manager) {
-            throw new Error('S2S manager is not available');
+            throw new Error(
+                'S2S manager is not available'
+            );
         }
 
         if (!connection.manager.networkManager) {
-            throw new Error('Network manager is not available');
+            throw new Error(
+                'Network manager is not available'
+            );
         }
 
         if (!connection.remote?.serverId) {
-            throw new Error('Remote server identity is not available');
-        }
-
-        if (quit.serverId !== connection.remote.serverId) {
             throw new Error(
-                'QUIT server ID does not match remote server'
+                'Remote server identity is not available'
             );
         }
 
         const manager = connection.manager;
         const networkManager = manager.networkManager;
 
+        // Resolve the client using its original server identity.
         const client = networkManager.getClient(
             quit.serverId,
             quit.clientId
@@ -46,6 +48,14 @@ module.exports = function handleQuit(
             );
         }
 
+        // Verify that the registered client belongs to the claimed origin.
+        if (client.serverId !== quit.serverId) {
+            throw new Error(
+                'QUIT client server ID does not match origin'
+            );
+        }
+
+        // Verify that the client was registered through this connection.
         if (client.connection !== connection) {
             throw new Error(
                 'Remote client does not belong to this connection'
@@ -55,7 +65,7 @@ module.exports = function handleQuit(
         const channels = [...networkManager.getChannels()];
         const localClients = new Set();
 
-        // Kerää paikalliset vastaanottajat ennen jäsenyyksien poistamista.
+        // Collect local recipients before removing channel memberships.
         for (const channel of channels) {
             if (!channel.clients.has(client)) {
                 continue;
@@ -79,11 +89,12 @@ module.exports = function handleQuit(
             `${client.user || '*'}@${client.host || 'localhost'} ` +
             `QUIT :${quit.reason || ''}`;
 
+        // Notify local clients sharing a channel with the remote client.
         for (const localClient of localClients) {
             localClient.send(quitMessage);
         }
 
-        // Poista asiakas kaikista paikallisista kanavista.
+        // Remove the remote client from all network channels.
         for (const channel of channels) {
             if (!channel.clients.has(client)) {
                 continue;
@@ -95,17 +106,17 @@ module.exports = function handleQuit(
             );
         }
 
-        // Poista asiakas tämän palvelimen rekisteristä.
+        // Remove the client from this server's client registry.
         networkManager.removeClient(
             quit.serverId,
             quit.clientId
         );
 
-        // Välitä QUIT muille palvelimille.
-        // Alkuperäinen messageId säilytetään deduplikointia varten.
+        // Preserve the original message ID for deduplication.
         const messageId =
             frame.messageId || crypto.randomBytes(16);
 
+        // Forward QUIT to all connected peers except the sender.
         for (const nextConnection of manager.connections) {
             if (nextConnection === connection) {
                 continue;
