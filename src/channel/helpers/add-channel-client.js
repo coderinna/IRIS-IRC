@@ -1,3 +1,4 @@
+
 function addChannelClient(channel, client) {
     if (!client || !client.id || !client.serverId) {
         return false;
@@ -14,7 +15,10 @@ function addChannelClient(channel, client) {
     }
 
     channel.clients.add(client);
-    client.channels.add(channel);
+
+    if (client.channels instanceof Set) {
+        client.channels.add(channel);
+    }
 
     channel.servers.add(client.serverId);
 

@@ -7,7 +7,16 @@ module.exports = function handleChannelState(
     connection,
     frame
 ) {
+    let channel = null;
+    let createdChannel = false;
+    let previousState = null;
+    const clientChannelSnapshots = new Map();
+
     try {
+        // --------------------------------------------------
+        // 1. Decode and validate infrastructure
+        // --------------------------------------------------
+
         const channelState = decodeChannelState(
             frame.payload
         );
@@ -27,123 +36,291 @@ module.exports = function handleChannelState(
         const networkManager =
             connection.manager.networkManager;
 
-        const resolvedMembers = channelState.members.map(member => {
+        if (
+            !channelState ||
+            typeof channelState.channel !== 'string' ||
+            !channelState.channel
+        ) {
+            throw new Error(
+                'CHANNEL_STATE invalid channel name'
+            );
+        }
+
+        if (!Array.isArray(channelState.members)) {
+            throw new Error(
+                'CHANNEL_STATE members must be an array'
+            );
+        }
+
+        if (!Array.isArray(channelState.servers)) {
+            throw new Error(
+                'CHANNEL_STATE servers must be an array'
+            );
+        }
+
+        if (
+            channelState.topic !== null &&
+            channelState.topic !== undefined &&
+            typeof channelState.topic !== 'string'
+        ) {
+            throw new Error(
+                'CHANNEL_STATE invalid topic'
+            );
+        }
+
+        if (
+            channelState.ownerServerId !== null &&
+            channelState.ownerServerId !== undefined &&
+            typeof channelState.ownerServerId !== 'string'
+        ) {
+            throw new Error(
+                'CHANNEL_STATE invalid ownerServerId'
+            );
+        }
+
+        // --------------------------------------------------
+        // 2. Validate server list
+        // --------------------------------------------------
+
+        const resolvedServers = new Set();
+
+        for (const serverId of channelState.servers) {
+            if (
+                typeof serverId !== 'string' ||
+                !serverId
+            ) {
+                throw new Error(
+                    'CHANNEL_STATE invalid server entry'
+                );
+            }
+
+            if (resolvedServers.has(serverId)) {
+                throw new Error(
+                    `CHANNEL_STATE duplicate server: ${serverId}`
+                );
+            }
+
+            resolvedServers.add(serverId);
+        }
+
+        // --------------------------------------------------
+        // 3. Resolve and validate members
+        // --------------------------------------------------
+
+        const resolvedMembers = [];
+        const memberSet = new Set();
+        const memberIds = new Set();
+
+        for (const member of channelState.members) {
+            if (
+                !member ||
+                typeof member.serverId !== 'string' ||
+                !member.serverId ||
+                typeof member.clientId !== 'string' ||
+                !member.clientId
+            ) {
+                throw new Error(
+                    'CHANNEL_STATE invalid member entry'
+                );
+            }
+
+            const memberKey =
+                `${member.serverId}:${member.clientId}`;
+
+            if (memberIds.has(memberKey)) {
+                throw new Error(
+                    `CHANNEL_STATE duplicate member: ${memberKey}`
+                );
+            }
+
+            memberIds.add(memberKey);
+
             const remoteClient = networkManager.getClient(
                 member.serverId,
                 member.clientId
             );
 
-if (!remoteClient) {
-    console.error(
-        `[IRIS DEBUG] CHANNEL_STATE UNKNOWN CLIENT ` +
-        `local=${connection.manager.serverId} ` +
-        `remote=${connection.remote?.serverId} ` +
-        `client=${member.serverId}:${member.clientId}`
-    );
+            if (!remoteClient) {
+                throw new Error(
+                    `CHANNEL_STATE unknown client ${member.clientId} server=${member.serverId}`
+                );
+            }
 
-    throw new Error(
-        `CHANNEL_STATE unknown client ${member.clientId} server=${member.serverId}`
-    );
-}
+            resolvedMembers.push(remoteClient);
+            memberSet.add(remoteClient);
 
-            return remoteClient;
-        });
+            resolvedServers.add(member.serverId);
+        }
+
+        // --------------------------------------------------
+        // 4. Validate channel state
+        // --------------------------------------------------
 
         const state = channelState.state;
+
+        if (
+            typeof state !== 'string' &&
+            (
+                typeof state !== 'object' ||
+                state === null ||
+                Array.isArray(state)
+            )
+        ) {
+            throw new Error(
+                'CHANNEL_STATE invalid state'
+            );
+        }
+
+        const stateObject =
+            typeof state === 'object'
+                ? state
+                : null;
 
         const resolvedOperators = [];
         const resolvedVoiced = [];
 
-        if (
-            typeof state === 'object' &&
-            state !== null
+        function resolvePrivileges(
+            entries,
+            label
         ) {
-            const memberSet = new Set(resolvedMembers);
+            if (entries === undefined) {
+                return [];
+            }
 
-            // Validate operators
-            if (
-                state.operators !== undefined &&
-                !Array.isArray(state.operators)
-            ) {
+            if (!Array.isArray(entries)) {
                 throw new Error(
-                    'CHANNEL_STATE operators must be an array'
+                    `CHANNEL_STATE ${label} must be an array`
                 );
             }
 
-            for (const operator of state.operators || []) {
+            const resolved = [];
+            const seen = new Set();
+
+            for (const entry of entries) {
                 if (
-                    !operator ||
-                    typeof operator.serverId !== 'string' ||
-                    !operator.serverId ||
-                    typeof operator.clientId !== 'string' ||
-                    !operator.clientId
+                    !entry ||
+                    typeof entry.serverId !== 'string' ||
+                    !entry.serverId ||
+                    typeof entry.clientId !== 'string' ||
+                    !entry.clientId
                 ) {
                     throw new Error(
-                        'CHANNEL_STATE invalid operator entry'
+                        `CHANNEL_STATE invalid ${label} entry`
                     );
                 }
 
-                const operatorClient =
-                    networkManager.getClient(
-                        operator.serverId,
-                        operator.clientId
-                    );
+                const key =
+                    `${entry.serverId}:${entry.clientId}`;
 
-                if (
-                    !operatorClient ||
-                    !memberSet.has(operatorClient)
-                ) {
+                if (seen.has(key)) {
                     throw new Error(
-                        `CHANNEL_STATE operator is not a channel member: ${operator.clientId}`
+                        `CHANNEL_STATE duplicate ${label}: ${key}`
                     );
                 }
 
-                resolvedOperators.push(operatorClient);
+                seen.add(key);
+
+                const client = networkManager.getClient(
+                    entry.serverId,
+                    entry.clientId
+                );
+
+                if (!client || !memberSet.has(client)) {
+                    throw new Error(
+                        `CHANNEL_STATE ${label} client is not a channel member: ${entry.clientId}`
+                    );
+                }
+
+                resolved.push(client);
             }
 
-            // Validate voiced clients
+            return resolved;
+        }
+
+        if (stateObject) {
+            resolvedOperators.push(
+                ...resolvePrivileges(
+                    stateObject.operators,
+                    'operator'
+                )
+            );
+
+            resolvedVoiced.push(
+                ...resolvePrivileges(
+                    stateObject.voiced,
+                    'voiced'
+                )
+            );
+
             if (
-                state.voiced !== undefined &&
-                !Array.isArray(state.voiced)
+                stateObject.modes !== undefined &&
+                (
+                    !Array.isArray(stateObject.modes) ||
+                    stateObject.modes.some(
+                        mode => typeof mode !== 'string'
+                    )
+                )
             ) {
                 throw new Error(
-                    'CHANNEL_STATE voiced must be an array'
+                    'CHANNEL_STATE modes must be an array of strings'
                 );
             }
 
-            for (const voiced of state.voiced || []) {
-                if (
-                    !voiced ||
-                    typeof voiced.serverId !== 'string' ||
-                    !voiced.serverId ||
-                    typeof voiced.clientId !== 'string' ||
-                    !voiced.clientId
-                ) {
-                    throw new Error(
-                        'CHANNEL_STATE invalid voiced entry'
-                    );
-                }
+            if (
+                stateObject.key !== undefined &&
+                stateObject.key !== null &&
+                typeof stateObject.key !== 'string'
+            ) {
+                throw new Error(
+                    'CHANNEL_STATE invalid key'
+                );
+            }
 
-                const voicedClient =
-                    networkManager.getClient(
-                        voiced.serverId,
-                        voiced.clientId
-                    );
-
-                if (
-                    !voicedClient ||
-                    !memberSet.has(voicedClient)
-                ) {
-                    throw new Error(
-                        `CHANNEL_STATE voiced client is not a channel member: ${voiced.clientId}`
-                    );
-                }
-
-                resolvedVoiced.push(voicedClient);
+            if (
+                stateObject.limit !== undefined &&
+                stateObject.limit !== null &&
+                (
+                    !Number.isInteger(stateObject.limit) ||
+                    stateObject.limit <= 0
+                )
+            ) {
+                throw new Error(
+                    'CHANNEL_STATE invalid limit'
+                );
             }
         }
 
-        let channel = networkManager.getChannel(
+        // --------------------------------------------------
+        // 5. Prepare complete replacement state
+        // --------------------------------------------------
+
+        const nextState = stateObject
+            ? stateObject.state || 'active'
+            : state || 'active';
+
+        const nextModes = new Set(
+            stateObject?.modes || []
+        );
+
+        const nextKey =
+            stateObject?.key || null;
+
+        const nextLimit =
+            stateObject?.limit || null;
+
+        const nextOperators = new Set(
+            resolvedOperators
+        );
+
+        const nextVoiced = new Set(
+            resolvedVoiced
+        );
+
+        // --------------------------------------------------
+        // 6. Resolve channel
+        // --------------------------------------------------
+
+        channel = networkManager.getChannel(
             channelState.channel
         );
 
@@ -153,74 +330,101 @@ if (!remoteClient) {
                 topic: channelState.topic,
                 ownerServerId: channelState.ownerServerId
             });
-        }
 
-        channel.topic = channelState.topic;
-        channel.ownerServerId = channelState.ownerServerId;
+            createdChannel = true;
+        }
 
         if (
-            typeof state === 'object' &&
-            state !== null
+            !channel ||
+            !(channel.clients instanceof Set) ||
+            !(channel.servers instanceof Set)
         ) {
-            channel.state = state.state || 'active';
-
-            channel.modes = new Set(
-                Array.isArray(state.modes)
-                    ? state.modes
-                    : []
+            throw new Error(
+                'CHANNEL_STATE invalid local channel structure'
             );
-
-            channel.key = state.key || null;
-
-            channel.limit =
-                Number.isInteger(state.limit) &&
-                state.limit > 0
-                    ? state.limit
-                    : null;
-        } else {
-            channel.state = state || 'active';
-            channel.modes = new Set();
-            channel.key = null;
-            channel.limit = null;
         }
 
-        channel.servers.clear();
+        // --------------------------------------------------
+        // 7. Snapshot current state for rollback
+        // --------------------------------------------------
+
+        previousState = {
+            topic: channel.topic,
+            ownerServerId: channel.ownerServerId,
+            state: channel.state,
+            modes: channel.modes,
+            key: channel.key,
+            limit: channel.limit,
+            clients: new Set(channel.clients),
+            servers: new Set(channel.servers),
+            operators: new Set(channel.operators || []),
+            voiced: new Set(channel.voiced || [])
+        };
+
+        const affectedClients = new Set([
+            ...channel.clients,
+            ...resolvedMembers
+        ]);
+
+        for (const client of affectedClients) {
+            if (client.channels instanceof Set) {
+                clientChannelSnapshots.set(
+                    client,
+                    new Set(client.channels)
+                );
+            }
+        }
+
+        // --------------------------------------------------
+        // 8. Commit replacement state
+        // --------------------------------------------------
+
+        // Remove old reverse references first.
+        for (const oldClient of channel.clients) {
+            if (oldClient.channels instanceof Set) {
+                oldClient.channels.delete(channel);
+            }
+        }
+
         channel.clients.clear();
 
-        channel.operators = new Set();
-        channel.voiced = new Set();
+        // Replace channel membership.
+        for (const client of resolvedMembers) {
+            channel.clients.add(client);
 
-        for (const serverId of channelState.servers) {
-            channel.servers.add(serverId);
+            if (client.channels instanceof Set) {
+                client.channels.add(channel);
+            }
         }
 
-        // Restore channel members first
-        for (const remoteClient of resolvedMembers) {
-            networkManager.addClientToChannel(
-                channelState.channel,
-                remoteClient
-            );
-        }
+        channel.servers = new Set(resolvedServers);
 
-        // Restore operator privileges
-for (const operatorClient of resolvedOperators) {
-    channel.addOperator(operatorClient);
-}
+        channel.operators = nextOperators;
+        channel.voiced = nextVoiced;
 
-        // Restore voice privileges
-for (const voicedClient of resolvedVoiced) {
-    channel.addVoice(voicedClient);
-}
+        channel.topic = channelState.topic;
+        channel.ownerServerId =
+            channelState.ownerServerId;
 
+        channel.state = nextState;
+        channel.modes = nextModes;
+        channel.key = nextKey;
+        channel.limit = nextLimit;
+
+        // Update network manager state.
         networkManager.updateChannelState(
             channelState.channel
         );
 
+        // --------------------------------------------------
+        // 9. Success
+        // --------------------------------------------------
+
         console.log(
             `[IRIS] ← CHANNEL_STATE ` +
             `${channelState.channel} ` +
-            `members=${channelState.members.length} ` +
-            `servers=${channelState.servers.length} ` +
+            `members=${resolvedMembers.length} ` +
+            `servers=${resolvedServers.size} ` +
             `operators=${resolvedOperators.length} ` +
             `voiced=${resolvedVoiced.length}`
         );
@@ -228,6 +432,51 @@ for (const voicedClient of resolvedVoiced) {
         return true;
 
     } catch (error) {
+        // --------------------------------------------------
+        // 10. Rollback
+        // --------------------------------------------------
+
+        if (channel && previousState) {
+            channel.topic = previousState.topic;
+            channel.ownerServerId =
+                previousState.ownerServerId;
+
+            channel.state = previousState.state;
+            channel.modes = previousState.modes;
+            channel.key = previousState.key;
+            channel.limit = previousState.limit;
+
+            channel.clients = new Set(
+                previousState.clients
+            );
+
+            channel.servers = new Set(
+                previousState.servers
+            );
+
+            channel.operators = new Set(
+                previousState.operators
+            );
+
+            channel.voiced = new Set(
+                previousState.voiced
+            );
+
+            for (
+                const [client, channels]
+                of clientChannelSnapshots
+            ) {
+                if (client.channels instanceof Set) {
+                    client.channels = new Set(channels);
+                }
+            }
+        } else if (createdChannel && channel) {
+            // Remove newly created channel if commit failed.
+            connection.manager.networkManager.channels.delete(
+                channel.name
+            );
+        }
+
         console.error(
             '[IRIS] Invalid CHANNEL_STATE:',
             error.message

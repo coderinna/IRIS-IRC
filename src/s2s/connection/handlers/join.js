@@ -1,4 +1,6 @@
 
+'use strict';
+
 // src/s2s/connection/handlers/join.js
 
 const crypto = require('crypto');
@@ -13,8 +15,7 @@ module.exports = function handleJoin(
     frame
 ) {
     try {
-        const join =
-            decodeJoin(frame.payload);
+        const join = decodeJoin(frame.payload);
 
         if (!connection.manager) {
             throw new Error(
@@ -28,7 +29,7 @@ module.exports = function handleJoin(
             );
         }
 
-        if (!connection.remote.serverId) {
+        if (!connection.remote?.serverId) {
             throw new Error(
                 'Remote server identity is not available'
             );
@@ -37,15 +38,28 @@ module.exports = function handleJoin(
         const networkManager =
             connection.manager.networkManager;
 
-        const client =
-            networkManager.getClient(
-                join.serverId,
-                join.clientId
-            );
+        const client = networkManager.getClient(
+            join.serverId,
+            join.clientId
+        );
 
         if (!client) {
             throw new Error(
                 `Unknown remote client: ${join.clientId}`
+            );
+        }
+
+        // The JOIN origin must match the registered client identity.
+        if (client.serverId !== join.serverId) {
+            throw new Error(
+                'JOIN client server identity does not match JOIN origin'
+            );
+        }
+
+        // The client must belong to the authenticated incoming connection.
+        if (client.connection !== connection) {
+            throw new Error(
+                'Remote client does not belong to this connection'
             );
         }
 
@@ -55,26 +69,14 @@ module.exports = function handleJoin(
             `connection=${client.connection?.remote?.serverId || 'local'}`
         );
 
-        if (
-            client.connection !== connection
-        ) {
-            throw new Error(
-                'Remote client does not belong to this connection'
-            );
-        }
-
-        
-
-        let channel =
-            networkManager.getChannel(
-                join.channel
-            );
+        let channel = networkManager.getChannel(
+            join.channel
+        );
 
         if (!channel) {
-            channel =
-                networkManager.addChannel({
-                    name: join.channel
-                });
+            channel = networkManager.addChannel({
+                name: join.channel
+            });
         }
 
         networkManager.addClientToChannel(
@@ -83,98 +85,66 @@ module.exports = function handleJoin(
         );
 
         if (join.isOperator) {
-    channel.addOperator(client);
-}
+            channel.addOperator(client);
+        }
 
         console.log(
-            `[IRIS] CHANNEL MEMBERS ` +
-            `${join.channel}: ` +
+            `[IRIS] CHANNEL MEMBERS ${join.channel}: ` +
             [...channel.clients]
-                .map(client =>
-                    `${client.nick}@${client.serverId}`
+                .map(member =>
+                    `${member.nick}@${member.serverId}`
                 )
                 .join(', ')
         );
 
-        const localChannel =
-            connection.manager
-                .getLocalChannels()
-                .find(
-                    localChannel =>
-                        localChannel.name ===
-                        join.channel
-                );
+        const localChannel = connection.manager
+            .getLocalChannels()
+            .find(item => item.name === join.channel);
 
         if (localChannel) {
-            const nick =
-    client.nick || '*';
+            const nick = client.nick || '*';
+            const user = client.user || '*';
+            const host = client.host || 'localhost';
 
-const user =
-    client.user || '*';
+            const joinMessage =
+                `:${nick}!${user}@${host} JOIN ${join.channel}`;
 
-const host =
-    client.host || 'localhost';
-
-         const joinMessage =
-    `:${nick}!${user}@${host} JOIN ${join.channel}`;
-
-            for (
-                const localClient
-                of localChannel.getMembers()
-            ) {
-                localClient.send(
-                    joinMessage
-                );
+            for (const localClient of localChannel.getMembers()) {
+                localClient.send(joinMessage);
             }
         }
 
         console.log(
-            `[IRIS] ← JOIN ` +
-            `${join.clientId} ` +
-            `${join.channel}`
+            `[IRIS] ← JOIN ${join.clientId} ${join.channel}`
         );
 
-        /*
-         * Forward JOIN to every other connected S2S peer.
-         * The incoming connection is excluded so the JOIN
-         * cannot immediately travel back to the sender.
-         */
-        for (
-            const nextConnection
-            of connection.manager.connections
-        ) {
-            if (
-                nextConnection === connection
-            ) {
+        // Forward to every other connected S2S peer.
+        for (const nextConnection of connection.manager.connections) {
+            if (nextConnection === connection) {
                 continue;
             }
 
-            if (
-                nextConnection.state !==
-                'connected'
-            ) {
+            if (nextConnection.state !== 'connected') {
                 continue;
             }
 
             try {
                 const messageId =
-                    frame.messageId ||
-                    crypto.randomBytes(16);
+                    frame.messageId || crypto.randomBytes(16);
 
                 const sequence =
                     nextConnection.nextSendSequence();
 
-                const nextFrame =
-                    encodeJoin(
-                        {
-                            clientId: join.clientId,
-                            channel: join.channel,
-                            serverId: join.serverId,
-            isOperator: join.isOperator
-                        },
-                        messageId,
-                        sequence
-                    );
+                const nextFrame = encodeJoin(
+                    {
+                        clientId: join.clientId,
+                        channel: join.channel,
+                        serverId: join.serverId,
+                        isOperator: join.isOperator
+                    },
+                    messageId,
+                    sequence
+                );
 
                 nextConnection.sendTrackedFrame(
                     nextFrame,
@@ -182,8 +152,7 @@ const host =
                 );
 
                 console.log(
-                    `[IRIS] → JOIN ` +
-                    `${join.clientId} ` +
+                    `[IRIS] → JOIN ${join.clientId} ` +
                     `${join.channel} ` +
                     `via ${nextConnection.remote?.serverId}`
                 );
