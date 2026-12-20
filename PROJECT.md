@@ -644,9 +644,9 @@ Connection Security = IRC-clientien ja IRIS-palvelinten välisten yhteyksien suo
 - Palvelinten ja käyttäjien yhteydet voidaan suojata asianmukaisesti.
 
 
-# me- irc komento
-1. ACTION kanavalle. testattu toimiii
-2. ACTION yksityisviestinä. eui vielä testtattu 
-3. Tyhjä /me. ei viel
-4. CTCP-ohjausmerkkien käsittely. ei
-5. Tavallisen PRIVMSG-toiminnan säilyminen. ei
+/me – CTCP ACTION
+- 🟢 ACTION kanavalle – Testattu. /me lähettää CTCP ACTION -viestin kanavalle ja toimii.
+- 🟡 ACTION yksityisviestinä – Toteutus ja toiminta testaamatta.
+- 🟡 Tyhjä /me – Tyhjän viestin käsittely testaamatta.
+- 🟡 CTCP-ohjausmerkkien käsittely – CTCP-ohjausmerkkien oikea käsittely ja validointi testaamatta.
+- 🟡 Tavallisen PRIVMSG-toiminnan säilyminen – Varmistettava, ettei /me-toteutus riko tavallisia yksityis- tai kanavaviestejä.
