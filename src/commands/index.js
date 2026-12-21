@@ -1,5 +1,6 @@
 
 // keskitetty komento keskus
+const handleKick = require('./kick');
 const handleStats = require('./stats');
 const handleNotice = require('./notice');
 const handleCap = require('./cap');
@@ -35,6 +36,7 @@ const commands = {
     NAMES: handleNames,
     TOPIC: handleTopic,
     ME: handleMe,
+    KICK: handleKick,
 };
 
 function getCommand(command) {

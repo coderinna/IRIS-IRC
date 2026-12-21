@@ -12,7 +12,7 @@
 - 🟡 **Channel MODE** – Voice-mode-testit olemassa. Kaikkien MODE-toimintojen ja oikeustarkistusten kattava testaus puuttuu.
 - 🟡 **TOPIC** – S2S-käsittely toteutettu. Kattava monipalvelintestaus puuttuu.
 - 🟡 **KICK** – S2S-välityksen ja monipalvelinkäyttäytymisen tarkistus puuttuu.
-- 🟡 **JOIN-identiteetin validointi** – Varmistettava, että `join.serverId` vastaa yhteyden etäpalvelimen identiteettiä.
+- 🟢 **JOIN-identiteetin validointi** – Lähettävän palvelimen identiteetti, asiakkaan alkuperä ja yhteyssidonnaisuus validoidaan. JOIN Handler Validation -testit läpäisty.
 
 ## 2. S2S Reliability
 
