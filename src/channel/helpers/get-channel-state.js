@@ -1,6 +1,9 @@
+
 function getChannelState(channel) {
     return {
         state: channel.state,
+        servers: channel.getServers(),
+
         modes: channel.getModes(),
         key: channel.key,
         limit: channel.limit,

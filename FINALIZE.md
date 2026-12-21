@@ -1,13 +1,19 @@
 # IRIS-IRC
 
+## Status selitykset
+
+- 🟢 **Varmistettu** – Toteutus ja sitä koskeva testaus on suoritettu hyväksytysti.
+- 🟡 **Työn alla** – Toteutus on olemassa osittain tai kokonaisuus vaatii vielä lisävalidointia.
+- 🔴 **Puuttu / ei toimi** – Toteutus puuttuu tai sitä ei ole vielä todennettu.
+
 ## 1. Channel State Sync
 
 - 🟢 **Channel membership** – Kolmen palvelimen jäsenyyssynkronointi testattu oikeilla TCP-yhteyksillä.
+- 🟢 **CHANNEL_STATE-resynkronointi** – Kolmen palvelimen synkronointi sekä ACK-timeoutin jälkeinen resynkronointi testattu.
+- 🟢 **CHANNEL_STATE atomisuus** – Osittaisen tilapäivityksen estäminen ja rollback testattu. Alkuperäisen Channel-olion sekä sen keskeisen tilan palautuminen varmennettu.
 - 🟢 **JOIN-välitys** – JOIN-välitys, jäsenyyksien rekisteröinti ja välitys seuraaville palvelimille testattu.
 - 🟢 **PART-välitys** – PART välittyy iris-01 → iris-02 → iris-03. Kolmen palvelimen TCP-integraatiotesti läpäisty.
 - 🟢 **QUIT-välitys** – Kolmen palvelimen TCP-integraatiotesti läpäisty. Asiakkaan poistuminen kaikista kanavista ja asiakasrekistereistä varmennettu.
-- 🟢 **CHANNEL_STATE-resynkronointi** – Kolmen palvelimen synkronointi sekä ACK-timeoutin jälkeinen resynkronointi testattu.
-- 🟢 **CHANNEL_STATE atomisuus** – Osittaisen tilapäivityksen estäminen ja rollback testattu. Alkuperäisen Channel-olion sekä sen keskeisen tilan palautuminen varmennettu.
 - 🟢 **JOIN-identiteetin validointi** – Lähettävän palvelimen identiteetti, asiakkaan alkuperä ja yhteyssidonnaisuus validoidaan. JOIN Handler Validation -testit läpäisty.
 - 🟡 **Channel lifecycle** – Tyhjän kanavan tilapäivitys toteutettu. Kanavan poistumisen ja poiston levityksen kattava testaus puuttuu.
 - 🟡 **KICK** – S2S-välityksen ja monipalvelinkäyttäytymisen tarkistus puuttuu.
@@ -50,9 +56,3 @@
 - 🔴 **Key rotation** – Avainten hallittu kierrätys ja vanhojen avainten mitätöinti puuttuvat tai ovat todentamatta.
 - 🟡 **Secure logging** – Varmistettava, etteivät salaisuudet, tokenit tai tunnistetiedot päädy lokeihin.
 - 🟢 **Connection lifecycle** – Yhteyden sulkeminen, reconnect ja siivous testattu.
-
-## Validation Status Legend
-
-- 🟢 **Verified** – Toteutus ja sitä koskeva testaus on suoritettu hyväksytysti.
-- 🟡 **In Progress** – Toteutus on olemassa osittain tai kokonaisuus vaatii vielä lisävalidointia.
-- 🔴 **Not Verified / Missing** – Toteutus puuttuu tai sitä ei ole vielä todennettu.

@@ -2,6 +2,7 @@
 
 const events = require('../../../events');
 
+const handleKick = require('./kick');
 const handleMode = require('./mode');
 const handleClient = require('./client');
 const handleNick = require('./nick');
@@ -47,6 +48,19 @@ module.exports = function setupEvents(connection) {
             handlePart(
                 manager,
                 client,
+                channel,
+                reason
+            );
+        }
+    );
+
+        events.on(
+        'channel:kicked',
+        ({ client, kicker, channel, reason }) => {
+            handleKick(
+                manager,
+                client,
+                kicker,
                 channel,
                 reason
             );

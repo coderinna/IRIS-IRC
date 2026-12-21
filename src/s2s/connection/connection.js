@@ -43,6 +43,8 @@ const handleNick = require('./handlers/nick');
 const handleJoin = require('./handlers/join');
 const handlePart = require('./handlers/part');
 const handleQuit = require('./handlers/quit');
+
+const handleKick = require('./handlers/kick');
 const handleMessage = require('./handlers/message');
     const handleNotice = require('./handlers/notice');
 const handlePing = require('./handlers/ping.js');
@@ -162,6 +164,7 @@ this.receiveSequence = 0n;
     [TYPES.JOIN]: frame => handleJoin(this, frame),
     [TYPES.PART]: frame => handlePart(this, frame),
     [TYPES.QUIT]: frame => handleQuit(this, frame),
+    [TYPES.KICK]: frame => handleKick(this, frame),
     [TYPES.MESSAGE]: frame => handleMessage(this, frame),
     [TYPES.NOTICE]: frame => handleNotice(this, frame),
 [TYPES.PING]: frame => handlePing(this, frame),
@@ -479,6 +482,7 @@ handleFrame(frame) {
         TYPES.JOIN,
         TYPES.PART,
         TYPES.QUIT,
+        TYPES.KICK,
         TYPES.MESSAGE,
         TYPES.MODE,
         TYPES.TOPIC,
