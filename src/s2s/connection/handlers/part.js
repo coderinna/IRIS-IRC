@@ -1,6 +1,10 @@
-// src/s2s/connection/handlers/part.js
+
+'use strict';
 
 const crypto = require('crypto');
+
+const removeEmptyChannel =
+    require('../../manager/handlers/remove-empty-channel');
 
 const {
     decodePart,
@@ -60,7 +64,10 @@ module.exports = function handlePart(
             );
         }
 
-        if (!channel.clients.has(client)) {
+        if (
+            !(channel.clients instanceof Set) ||
+            !channel.clients.has(client)
+        ) {
             throw new Error(
                 `Remote client is not in channel: ${part.channel}`
             );
@@ -141,6 +148,10 @@ module.exports = function handlePart(
                 );
             }
         }
+
+        // Tarkista tyhjä kanava vasta PART-levityksen jälkeen.
+        // CHANNEL_REMOVE lähtee vain kanavan omistajalta.
+        removeEmptyChannel(manager, part.channel);
 
         console.log(
             `[IRIS] ← PART ${part.clientId} ${part.channel}`

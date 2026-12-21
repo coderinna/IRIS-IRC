@@ -7,6 +7,8 @@ const FrameParser = require('../protocol/parser/parser.js');
 const {
     authorizeAction
 } = require('../security');
+const handleChannelRemove =
+    require('./handlers/channel-remove');
 const handleTopic = require('./handlers/topic');
 const handleMode = require('./handlers/mode');
 const lifecycle = require('./lifecycle/index.js');
@@ -157,6 +159,8 @@ this.sendSequence = 0n;
 this.receiveSequence = 0n;
 
         this.handlers = {
+            [TYPES.CHANNEL_REMOVE]:
+    frame => handleChannelRemove(this, frame),
     [TYPES.HELLO]: frame => handleHello(this, frame),
     [TYPES.READY]: frame => handleReady(this, frame),
     [TYPES.CLIENT]: frame => handleClient(this, frame),
@@ -477,6 +481,7 @@ handleFrame(frame) {
     }
 
     const ACK_REQUIRED_TYPES = [
+        TYPES.CHANNEL_REMOVE,
         TYPES.CLIENT,
         TYPES.NICK,
         TYPES.JOIN,

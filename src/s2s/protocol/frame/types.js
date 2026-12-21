@@ -2,6 +2,8 @@
 
 const TYPES = {
     KICK: 0x1A,
+    CHANNEL_REMOVE: 0x1B,
+
     HELLO: 0x01,
     AUTH: 0x02,
     SERVER: 0x03,
