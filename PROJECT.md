@@ -203,7 +203,7 @@ IRC Core = yhden IRIS-palvelimen normaali IRC-toiminta.
 S2S Transport = miten IRIS-palvelimet kommunikoivat keskenään.
 
 **Toteutettu:**
-*  TCP-pohjaiset S2S-yhteydet
+* TCP-pohjaiset S2S-yhteydet
 * IRIS frame -protokolla
 * HELLO / AUTH / SERVER / READY -kättely
 * Sequence-numerot
@@ -289,7 +289,7 @@ Tulos:
 - Initial CHANNEL_STATE- ja reconnect-synkronointi toimivat.
 - Palvelinjoukon, omistajuuden ja moodien muutosten kattava synkronointi vaatii vielä testausta.
 
-### 10.2. CHANNEL MEMBERSHIP
+### 10.2. CHANNEL MEMBERSHIP 🟡
 
 Channel Membership = miten käyttäjien jäsenyydet välitetään ja ylläpidetään palvelinten välillä.
 
@@ -308,7 +308,7 @@ Tulos:
 - Remote-jäsenyydet näkyvät verkon muilla palvelimilla.g
 - Jäsenen poistumisen ja tyhjentyneen kanavan siivoamisen reunatapaukset vaativat vielä testausta.
 
-### 10.3. CHANNEL LIFECYCLE
+### 10.3. CHANNEL LIFECYCLE 🟡
 
 Channel Lifecycle = miten kanava syntyy, löytyy ja poistuu IRIS-verkosta.
 
@@ -323,7 +323,7 @@ Tulos:
 - Kanavien löytyminen reconnect recovery -tilanteessa on varmistettu.
 - Kanavan poistuminen ja tyhjentyneen kanavan poistaminen koko verkosta vaativat vielä testausta.
 
-### 10.4. CHANNEL MODES
+### 10.4. CHANNEL MODES 🟡
 
 Channel Modes = kanavan asetusten, käyttöoikeuksien ja viestirajoitusten hallinta sekä niiden välittäminen palvelinten välillä.
 
@@ -384,7 +384,7 @@ Tulos:
 - Topic-muutokset päivittyvät vastaanottaville palvelimille ja näkyvät paikallisille käyttäjille.
 - Topicin asettaminen, muuttaminen ja poistaminen on toteutettu.
 
-### 10.6. CHANNEL ROUTING STATE
+### 10.6. CHANNEL ROUTING STATE 🟡
 
 Channel Routing State = tieto siitä, missä palvelimissa tietty kanava ja sen jäsenet sijaitsevat, jotta kanavaliikenne voidaan reitittää oikeisiin suuntiin.
 
@@ -423,9 +423,9 @@ Tulos:
 - Palvelinten välisten yhteyksien tulee palautua hallitusti katkosten jälkeen.
 - Netsplit- ja osittaisten yhteyskatkojen käsittely varmistetaan usean palvelimen testeillä.
 
-## 12. Authentication & Authorization
+## 12. Authentication & Authorization 🟡
 
-### 12.1. S2S Security
+### 12.1. S2S Security 🟡
 
 Rakennettu on paljon enemmän kuin pelkän IRC-palvelinten välisen kirjautumisen.
 Nyt testataan, kestääkö IRIS myös oikean hajautetun IRC-verkon häiriöitä ja hyökkäystilanteita.

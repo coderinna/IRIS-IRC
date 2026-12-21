@@ -1,12 +1,8 @@
 # IRIS-IRC – Final Development Roadmap
 
-## 1. Channel State Sync 🟡
+## 10. Channel State Sync 
 
-Channel State Sync varmistaa, että IRC-kanavien tila, jäsenyydet, asetukset ja elinkaari pysyvät yhdenmukaisina koko IRIS-verkossa.
-
-### 1.2 Channel Lifecycle 🟡
-
-Varmistettava automaattinen tyhjän kanavan poistaminen ja poiston levittäminen koko verkkoon.
+### 10.3 Channel Lifecycle 🟡
 
 - 🟡 QUIT – Viimeisen paikallisen jäsenen poistumisen jälkeinen kanavan poisto.
 - 🟡 S2S disconnect – Etäasiakkaiden poistamisen jälkeinen tyhjän kanavan siivous.
@@ -14,7 +10,7 @@ Varmistettava automaattinen tyhjän kanavan poistaminen ja poiston levittäminen
 - 🟡 A–B–C TCP E2E – Kolmen palvelimen todellinen TCP-integraatiotesti.
 - 🟡 Reconnect recovery – Kanavan poistumisen jälkeisen tilan oikeellisuus uudelleenyhdistämisessä.
 
-### 1.3 KICK 🟡
+### 10.2 CHANNEL MEMBERSHIP - KICK 🟡
 
 - 🟡 KICK-komennon S2S-välitys.
 - 🟡 Remote-clientin poistaminen kaikilta palvelimilta.
@@ -24,14 +20,14 @@ Varmistettava automaattinen tyhjän kanavan poistaminen ja poiston levittäminen
 
 **Huomio:** Nykyinen KICK-testi ei vielä läpäise monipalvelinympäristössä testiä
 
-### 1.4 TOPIC 🟡
+### 10.5 TOPIC 🟡
 
 - 🟡 TOPIC-muutosten monipalvelinsynkronointi.
 - 🟡 Remote TOPIC -päivitysten käsittely.
 - 🟡 TOPIC-oikeuksien validointi eri palvelimilla.
 - 🟡 TOPIC-tilan palautuminen CHANNEL_STATE-synkronoinnissa.
 
-### 1.5 Channel Modes 🟡
+### 10.4 Channel Modes 🟡
 
 - 🟡 +m – Moderated channel.
 - 🟡 +n – No external messages.
@@ -51,7 +47,7 @@ Varmistettava automaattinen tyhjän kanavan poistaminen ja poiston levittäminen
 - 🟡 Virheelliset MODE-parametrit.
 - 🟡 Remote-operaattorin oikeuksien tarkistus.
 
-### 1.6 Channel Routing State 🟡
+### 10.6 Channel Routing State 🟡
 
 - 🟡 Palvelimen katoamisen jälkeinen reititystilan päivitys.
 - 🟡 Vanhentuneiden kanava- ja jäsenyystietojen poistaminen.
@@ -65,7 +61,7 @@ Varmistettava automaattinen tyhjän kanavan poistaminen ja poiston levittäminen
 
 S2S Reliability varmistaa palvelinten välisen viestinvälityksen luotettavuuden normaali- ja virhetilanteissa.
 
-### 2.1 ACK & Message Delivery
+### 11.1 ACK & Message Delivery
 
 - 🟢 ACK-kehysten lähetys ja vastaanotto.
 - 🟢 ACK-timeout ja yhteyden sulkeminen.
@@ -74,7 +70,7 @@ S2S Reliability varmistaa palvelinten välisen viestinvälityksen luotettavuuden
 - 🟡 Viestien toimitustakuun kattava validointi.
 - 🟡 ACK-, deduplikointi- ja retry-mekanismien yhteistoiminta.
 
-### 2.2 Message Deduplication & Replay Protection
+### 11.2 Message Deduplication & Replay Protection
 
 - 🟢 MessageId-pohjainen duplikaattien tunnistus on toteutettu.
 - 🟡 Deduplikoinnin toiminta reconnect-tilanteissa.
@@ -82,7 +78,7 @@ S2S Reliability varmistaa palvelinten välisen viestinvälityksen luotettavuuden
 - 🟡 Replay-hyökkäysten eston kattava todentaminen.
 - 🟡 Saman viestin uudelleenlähetyksen ja uuden viestin erottaminen.
 
-### 2.3 Sequence Recovery
+### 11.3 Sequence Recovery
 
 - 🟡 Virheellisten ja vanhentuneiden sequence number -arvojen käsittely.
 - 🟡 Sequence-numeroiden jatkuvuus reconnect-tilanteissa.
@@ -90,7 +86,7 @@ S2S Reliability varmistaa palvelinten välisen viestinvälityksen luotettavuuden
 - 🟡 Odottamattomien sekvenssien käsittely.
 - 🟡 Sequence recovery -integraatiotestaus.
 
-### 2.4 Connection Failure & Recovery
+### 11.4 Connection Failure & Recovery
 
 - 🟢 Reconnect ja yhteyden palautuminen.
 - 🟢 CHANNEL_STATE recovery kolmella palvelimella.
@@ -105,7 +101,7 @@ S2S Reliability varmistaa palvelinten välisen viestinvälityksen luotettavuuden
 - 🟡 Ristiriitaisen verkkotilan tunnistaminen ja ratkaiseminen.
 - 🟡 Viestien silmukkareitityksen eston kattava validointi.
 
-### 2.5 Protocol & Frame Validation
+### 11.5 Protocol & Frame Validation
 
 - 🟡 Virheellisten ja puutteellisten kehysten käsittely.
 - 🟡 Odottamattomien viestien käsittely eri yhteystiloissa.
@@ -116,10 +112,10 @@ S2S Reliability varmistaa palvelinten välisen viestinvälityksen luotettavuuden
 
 ---
 
-## 3. Authentication & Authorization 🟡
+## 12 Authentication & Authorization 🟡
 
 
-### 3.2 S2S Authorization 🟡
+### 12.1 S2S Security 🟡
 
 - 🟡 Keskitetty palvelinoikeuksien tarkistus.
 - 🟡 introduce-operaatioiden valtuutus.
@@ -212,34 +208,3 @@ CTCP ACTION mahdollistaa IRC-clientin `/me`-toiminnon, jolla käyttäjä lähett
 - 🟡 ACTION-viestien oikea välitys S2S-verkon kautta.
 - 🟡 Tavallisen PRIVMSG-toiminnan säilyminen.
 - 🟡 CTCP ACTION -toiminnan yhteensopivuustestaus IRC-clientien kanssa.
-
----
-
-## 6. Final Validation & Release Readiness 🟡
-
-Ennen IRIS-IRC:n julkaisukelpoisuuden arviointia suoritetaan vielä kokonaisuuden kattava validointi.
-
-### 6.1 Integration Testing
-
-- 🟡 Kahden palvelimen TCP-integraatiotestit.
-- 🟡 Kolmen palvelimen A–B–C TCP E2E -testit.
-- 🟡 Kanavien elinkaaren ja jäsenyyksien päästä päähän -testit.
-- 🟡 KICK-, TOPIC- ja MODE-monipalvelintestit.
-- 🟡 Reconnect- ja recovery-testit.
-- 🟡 Netsplit- ja osittaisten yhteyskatkojen testit.
-
-### 6.2 Security Validation
-
-- 🟡 IRC-client authentication -validointi.
-- 🟡 OPER-autentikoinnin validointi.
-- 🟡 S2S-oikeuksien kattavuuden validointi.
-- 🟡 TLS- ja sertifikaattitestit.
-- 🟡 Credential- ja key management -validointi.
-- 🟡 Syötevalidoinnin ja protokollakehysten turvallisuustestit.
-
-### 6.3 Release Acceptance
-
-- 🟡 Kaikkien kriittisten integraatiotestien läpäisy.
-- 🟡 Regressiotestien läpäisy.
-- 🟡 Monipalvelinverkon toiminnan hyväksyntä.
-- 🟡 Dokumentaation ja tunnettujen rajoitteiden viimeistely.
