@@ -4,7 +4,6 @@
 // src/tests/channel-sync/three-server-kick-test.js
 const handleKickCommand = require('../../commands/kick');
 
-const setupEvents = require('../../s2s/manager/handlers/setupEvents');
 const assert = require('node:assert/strict');
 const net = require('node:net');
 const { fork } = require('node:child_process');
@@ -29,7 +28,6 @@ const {
     encodeChannelState
 } = require('../../s2s/messages/channel-state');
 
-const handleClient = require('../../s2s/manager/handlers/client');
 const events = require('../../events');
 
 const SERVERS = [
@@ -185,7 +183,6 @@ function createWorker(serverId) {
         serverPolicy: DEFAULT_SERVER_POLICY
     });
 
-    setupEvents(manager);
 
     const connectionOptions = {
         serverId,
@@ -206,24 +203,30 @@ function createWorker(serverId) {
         serverPolicy: DEFAULT_SERVER_POLICY
     };
 
-    // Rekisteröi paikallinen käyttäjä verkkoon.
-    handleClient(manager, localClient);
-
-    const localEntry = networkManager.getClient(
+    // Rekisteröi paikallinen käyttäjä NetworkManageriin.
+    // Älä käytä S2S:n handleClient-käsittelijää:
+    // se on tarkoitettu etäasiakkaiden rekisteröintiin.
+    const localEntry = {
+        id: localClient.id,
+        clientId: localClient.id,
         serverId,
-        localClient.id
-    );
+        nick: localClient.nick,
+        user: localClient.user,
+        host: localClient.host,
+        channels: new Set(),
+        sent: [],
+        send(message) {
+            this.sent.push(message);
+        }
+    };
 
-    if (!localEntry) {
-        throw new Error(
-            `Local client registration failed: ${serverId}`
-        );
-    }
+    networkManager.addClient(localEntry);
 
     networkManager.addClientToChannel(
         CHANNEL_NAME,
         localEntry
     );
+    
 
     const listener = net.createServer(socket => {
         const connection = new S2SConnection(
@@ -290,24 +293,39 @@ function createWorker(serverId) {
                 remote.clientId
             );
 
-            if (!remoteClient) {
-remoteClient = {
-    id: remote.clientId,
-    clientId: remote.clientId,
-    serverId: remote.serverId,
-    nick: remote.nick,
-    user: remote.nick.toLowerCase(),
-    host: 'localhost',
-    channels: new Set(),
-    sent: [],
-    send(message) {
-        this.sent.push(message);
-    },
-    connection
-};
+                  if (!remoteClient) {
+                remoteClient = {
+                    id: remote.clientId,
+                    clientId: remote.clientId,
+                    serverId: remote.serverId,
+                    nick: remote.nick,
+                    user: remote.nick.toLowerCase(),
+                    host: 'localhost',
+                    channels: new Set(),
+                    sent: [],
+                    send(message) {
+                        this.sent.push(message);
+                    }
+                };
 
                 networkManager.addClient(remoteClient);
-            } 
+            }
+
+            // Varmista testiasiakkaan viestinvälitys.
+            if (!Array.isArray(remoteClient.sent)) {
+                remoteClient.sent = [];
+            }
+
+            if (typeof remoteClient.send !== 'function') {
+                remoteClient.send = function (message) {
+                    this.sent.push(message);
+                };
+            }
+
+            // Päivitä aina seuraava S2S-hyppy.
+            // Tämä vastaa vastaanottajan connection-validointia.
+            remoteClient.connection = connection;
+            
             if (typeof remoteClient.send !== 'function') {
     remoteClient.sent = remoteClient.sent || [];
     remoteClient.send = function (message) {
@@ -340,48 +358,69 @@ remoteClient = {
         }
     }
 
-    function sendChannelState() {
-        addAllClientsToChannel();
+  function sendChannelState() {
+    addAllClientsToChannel();
 
-        const networkChannel = networkManager.getChannel(
-            CHANNEL_NAME
+    const networkChannel = networkManager.getChannel(
+        CHANNEL_NAME
+    );
+
+    // Ninnin operaattorioikeuden pitää olla myös
+    // NetworkManagerin kanavassa ennen tilannekuvaa.
+const kicker = networkManager.getClient('iris-01', 'ninni-id');
+
+if (!kicker) {
+    throw new Error(
+        `KICK operator is missing from NetworkManager on ${serverId}`
+    );
+}
+
+networkChannel.addOperator(kicker);
+    const members = [...networkChannel.clients].map(client => ({
+        clientId: client.clientId || client.id,
+        serverId: client.serverId,
+        nick: client.nick,
+        user: client.user,
+        host: client.host
+    }));
+
+  const state = networkChannel.getState();
+
+state.operators = [...networkChannel.operators].map(client => ({
+    serverId: client.serverId,
+    clientId: client.clientId || client.id
+}));
+
+state.voiced = [...networkChannel.voiced].map(client => ({
+    serverId: client.serverId,
+    clientId: client.clientId || client.id
+}));
+
+    for (const connection of manager.connections) {
+        if (connection.state !== STATES.CONNECTED) {
+            continue;
+        }
+
+        const messageId = crypto.randomBytes(16);
+        const sequence = connection.nextSendSequence();
+
+        const frame = encodeChannelState(
+            {
+                channel: CHANNEL_NAME,
+                state,
+                servers: networkChannel.getServers(),
+                members
+            },
+            messageId,
+            sequence
         );
 
-        const members = [...networkChannel.clients].map(client => ({
-            clientId: client.clientId || client.id,
-            serverId: client.serverId,
-            nick: client.nick,
-            user: client.user,
-            host: client.host
-        }));
-
-        const state = networkChannel.getState();
-
-        for (const connection of manager.connections) {
-            if (connection.state !== STATES.CONNECTED) {
-                continue;
-            }
-
-            const messageId = crypto.randomBytes(16);
-            const sequence = connection.nextSendSequence();
-
-const frame = encodeChannelState(
-    {
-        channel: CHANNEL_NAME,
-        state,
-        servers: networkChannel.getServers(),
-        members
-    },
-    messageId,
-    sequence
-);
-
-            connection.sendTrackedFrame(
-                frame,
-                messageId
-            );
-        }
+        connection.sendTrackedFrame(
+            frame,
+            messageId
+        );
     }
+}
 
     function snapshot() {
         const networkChannel = networkManager.getChannel(

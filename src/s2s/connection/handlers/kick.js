@@ -126,11 +126,32 @@ module.exports = function handleKick(
             }
         }
 
-        // Poista kohteen jäsenyys ja siihen liittyvät oikeudet.
-        networkManager.removeClientFromChannel(
-            kick.channel,
-            target
-        );
+// Paikallinen Channel voi sisältää eri Client-olion kuin
+// NetworkManager. Etsi jäsen yksilöllisillä tunnisteilla.
+if (
+    localChannel &&
+    kick.targetServerId === manager.serverId
+) {
+    const targetClientId = target.clientId || target.id;
+
+    const localTarget = [...localChannel.clients].find(
+        member =>
+            member.serverId === target.serverId &&
+            (member.clientId || member.id) === targetClientId
+    );
+
+    if (localTarget) {
+        localChannel.removeClient(localTarget);
+        localChannel.removeOperator(localTarget);
+        localChannel.removeVoice(localTarget);
+    }
+}
+
+// Poista kohteen jäsenyys verkkokanavasta ja siihen liittyvät oikeudet.
+networkManager.removeClientFromChannel(
+    kick.channel,
+    target
+);
 
         // Säilytä alkuperäinen messageId deduplikointia varten.
         const messageId =
