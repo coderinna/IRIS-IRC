@@ -82,6 +82,10 @@ const ALLOWED_STATES = {
     [TYPES.CHANNEL_STATE]: [
     STATES.CONNECTED
 ],
+
+[TYPES.KICK]: [
+    STATES.CONNECTED
+],
 };
 
 module.exports = {

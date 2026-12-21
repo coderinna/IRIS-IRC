@@ -6,13 +6,14 @@
 - 🟢 **JOIN-välitys** – JOIN-välitys, jäsenyyksien rekisteröinti ja välitys seuraaville palvelimille testattu.
 - 🟢 **PART-välitys** – PART välittyy iris-01 → iris-02 → iris-03. Kolmen palvelimen TCP-integraatiotesti läpäisty.
 - 🟢 **QUIT-välitys** – Kolmen palvelimen TCP-integraatiotesti läpäisty. Asiakkaan poistuminen kaikista kanavista ja asiakasrekistereistä varmennettu.
-- 🟡 **Channel lifecycle** – Tyhjän kanavan tilapäivitys toteutettu. Kanavan poistumisen ja poiston levityksen kattava testaus puuttuu.
 - 🟢 **CHANNEL_STATE-resynkronointi** – Kolmen palvelimen synkronointi sekä ACK-timeoutin jälkeinen resynkronointi testattu.
 - 🟢 **CHANNEL_STATE atomisuus** – Osittaisen tilapäivityksen estäminen ja rollback testattu. Alkuperäisen Channel-olion sekä sen keskeisen tilan palautuminen varmennettu.
-- 🟡 **Channel MODE** – Voice-mode-testit olemassa. Kaikkien MODE-toimintojen ja oikeustarkistusten kattava testaus puuttuu.
-- 🟡 **TOPIC** – S2S-käsittely toteutettu. Kattava monipalvelintestaus puuttuu.
-- 🟡 **KICK** – S2S-välityksen ja monipalvelinkäyttäytymisen tarkistus puuttuu.
 - 🟢 **JOIN-identiteetin validointi** – Lähettävän palvelimen identiteetti, asiakkaan alkuperä ja yhteyssidonnaisuus validoidaan. JOIN Handler Validation -testit läpäisty.
+- 🟡 **Channel lifecycle** – Tyhjän kanavan tilapäivitys toteutettu. Kanavan poistumisen ja poiston levityksen kattava testaus puuttuu.
+- 🟡 **KICK** – S2S-välityksen ja monipalvelinkäyttäytymisen tarkistus puuttuu.
+
+- 🟡 **TOPIC** – S2S-käsittely toteutettu. Kattava monipalvelintestaus puuttuu.
+- 🟡 **Channel MODE** – Voice-mode-testit olemassa. Kaikkien MODE-toimintojen ja oikeustarkistusten kattava testaus puuttuu.
 
 ## 2. S2S Reliability
 

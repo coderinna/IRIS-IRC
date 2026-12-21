@@ -1,4 +1,5 @@
 const FRAME_ACTIONS = {
+    [0x1A]: 'route',
     [0x03]: 'introduce',
 
     [0x10]: 'sync',

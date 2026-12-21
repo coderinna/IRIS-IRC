@@ -113,6 +113,20 @@ case 'JOIN':
                 );
                 break;
 
+                case 'KICK':
+    handler(
+        client,
+        params[0],
+        params[1],
+        trailing,
+        getChannel,
+        getClientByNick,
+        getRemoteClientByNick,
+        serverName,
+        deleteChannel
+    );
+    break;
+
 case 'PRIVMSG':
     handler(
         client,

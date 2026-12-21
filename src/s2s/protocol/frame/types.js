@@ -1,6 +1,7 @@
 // src/s2s/protocol/types.js
 
 const TYPES = {
+    KICK: 0x1A,
     HELLO: 0x01,
     AUTH: 0x02,
     SERVER: 0x03,
