@@ -16,7 +16,7 @@
 - 🟢 **QUIT-välitys** – Kolmen palvelimen TCP-integraatiotesti läpäisty. Asiakkaan poistuminen kaikista kanavista ja asiakasrekistereistä varmennettu.
 - 🟢 **JOIN-identiteetin validointi** – Lähettävän palvelimen identiteetti, asiakkaan alkuperä ja yhteyssidonnaisuus validoidaan. JOIN Handler Validation -testit läpäisty.
 - 🟡 **Channel lifecycle** – Tyhjän kanavan tilapäivitys toteutettu. Kanavan poistumisen ja poiston levityksen kattava testaus puuttuu.
-- 🟡 **KICK** – S2S-välityksen ja monipalvelinkäyttäytymisen tarkistus puuttuu.
+- 🟡 **KICK** – S2S-välityksen ja monipalvelinkäyttäytymisen tarkistus puuttuu. TEsti ei mene multi server vielä läpi!
 
 - 🟡 **TOPIC** – S2S-käsittely toteutettu. Kattava monipalvelintestaus puuttuu.
 - 🟡 **Channel MODE** – Voice-mode-testit olemassa. Kaikkien MODE-toimintojen ja oikeustarkistusten kattava testaus puuttuu.
