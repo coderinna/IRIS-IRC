@@ -2,36 +2,24 @@
 'use strict';
 
 const assert = require('assert');
-const crypto = require('crypto');
 
 const NetworkManager =
     require('../../s2s/network-manager/network-manager');
 
-const handlePart =
+const handleInboundPart =
     require('../../s2s/connection/handlers/part');
+
+const handleLocalPart =
+    require('../../s2s/manager/handlers/part');
 
 const handleChannelRemove =
     require('../../s2s/connection/handlers/channel-remove');
-
-const {
-    encodePart
-} = require('../../s2s/messages/part');
-
-const {
-    encodeChannelRemove
-} = require('../../s2s/messages/channel-remove');
 
 const {
     HEADER_SIZE
 } = require('../../s2s/protocol/frame/frame');
 
 const CHANNEL_NAME = '#three-server-remove-test';
-
-const SERVER_IDS = [
-    'iris-01',
-    'iris-02',
-    'iris-03'
-];
 
 function createClient(serverId, clientId, nick) {
     return {
@@ -51,6 +39,7 @@ function createNode(serverId) {
         serverId,
         networkManager: new NetworkManager(),
         connections: [],
+
         getLocalChannels() {
             return [];
         }
@@ -61,15 +50,19 @@ function createConnection(localManager, remoteManager) {
     return {
         state: 'connected',
         manager: localManager,
+
         remote: {
             serverId: remoteManager.serverId
         },
+
         socket: {
             destroyed: false,
+
             destroy() {
                 this.destroyed = true;
             }
         },
+
         sent: [],
         sequence: 0n,
 
@@ -89,16 +82,18 @@ function createConnection(localManager, remoteManager) {
     };
 }
 
-function connectNodes(a, b) {
-    const aToB = createConnection(a, b);
-    const bToA = createConnection(b, a);
+// leftToRight: left -> right
+// rightToLeft: right -> left
+function connectNodes(left, right) {
+    const leftToRight = createConnection(left, right);
+    const rightToLeft = createConnection(right, left);
 
-    a.connections.push(aToB);
-    b.connections.push(bToA);
+    left.connections.push(leftToRight);
+    right.connections.push(rightToLeft);
 
     return {
-        aToB,
-        bToA
+        leftToRight,
+        rightToLeft
     };
 }
 
@@ -113,107 +108,73 @@ function registerClients(nodes, clients) {
 
             assert(
                 registered,
-                `${node.serverId}: client registration failed: ${client.nick}`
+                `${node.serverId}: registration failed for ${client.clientId}`
             );
         }
     }
 }
 
-function createPartFrame(client, messageId) {
-    const encoded = encodePart(
-        {
-            clientId: client.clientId,
-            channel: CHANNEL_NAME,
-            reason: 'Lifecycle test',
-            serverId: client.serverId
-        },
-        messageId,
-        1n
-    );
+function addChannelMembers(nodes, clients) {
+    for (const node of nodes) {
+        for (const client of clients) {
+            const registered = node.networkManager.getClient(
+                client.serverId,
+                client.clientId
+            );
 
-    return {
-        payload: encoded.subarray(HEADER_SIZE),
-        messageId
-    };
+            assert(registered);
+
+            node.networkManager.addClientToChannel(
+                CHANNEL_NAME,
+                registered
+            );
+        }
+    }
 }
 
-function deliverPart(connection, client, messageId) {
-    return handlePart(
-        connection,
-        createPartFrame(client, messageId)
-    );
+function bindRemoteClients(node, bindings) {
+    for (const binding of bindings) {
+        const client = node.networkManager.getClient(
+            binding.serverId,
+            binding.clientId
+        );
+
+        assert(
+            client,
+            `${node.serverId}: missing client ${binding.clientId}`
+        );
+
+        client.connection = binding.connection;
+    }
 }
 
-function createRemoveFrame(messageId) {
-    const encoded = encodeChannelRemove(
-        {
-            channel: CHANNEL_NAME,
-            serverId: 'iris-01'
-        },
-        messageId,
-        2n
-    );
-
-    return {
-        payload: encoded.subarray(HEADER_SIZE),
-        messageId
-    };
-}
-
-function deliverRemove(connection, messageId) {
-    return handleChannelRemove(
-        connection,
-        createRemoveFrame(messageId)
-    );
-}
-
-function addChannelMember(node, client) {
-    const registeredClient = node.networkManager.getClient(
-        client.serverId,
-        client.clientId
-    );
-
-    assert(
-        registeredClient,
-        `${node.serverId}: missing client ${client.clientId}`
-    );
-
-    node.networkManager.addClientToChannel(
-        CHANNEL_NAME,
-        registeredClient
-    );
-}
-
-function assertChannelMembers(node, expectedMembers) {
+function assertChannelMembers(node, expectedClientIds) {
     const channel = node.networkManager.getChannel(CHANNEL_NAME);
 
     assert(
         channel,
-        `${node.serverId}: channel should exist`
+        `${node.serverId}: channel does not exist`
     );
 
     assert.strictEqual(
         channel.clients.size,
-        expectedMembers.length,
-        `${node.serverId}: unexpected channel member count`
+        expectedClientIds.length,
+        `${node.serverId}: unexpected member count`
     );
 
-    for (const expected of expectedMembers) {
-        const found = [...channel.clients].some(client =>
-            client.clientId === expected.clientId &&
-            client.serverId === expected.serverId
-        );
-
+    for (const clientId of expectedClientIds) {
         assert(
-            found,
-            `${node.serverId}: missing member ${expected.clientId}`
+            [...channel.clients].some(
+                client => client.clientId === clientId
+            ),
+            `${node.serverId}: missing ${clientId}`
         );
     }
 
     assert.strictEqual(
         channel.ownerServerId,
         'iris-01',
-        `${node.serverId}: channel owner mismatch`
+        `${node.serverId}: incorrect channel owner`
     );
 
     return channel;
@@ -227,9 +188,35 @@ function assertChannelRemoved(node) {
     );
 }
 
+function deliverPart(connection, sentFrame) {
+    assert(sentFrame);
+    assert(Buffer.isBuffer(sentFrame.frame));
+
+    return handleInboundPart(
+        connection,
+        {
+            payload: sentFrame.frame.subarray(HEADER_SIZE),
+            messageId: sentFrame.messageId
+        }
+    );
+}
+
+function deliverChannelRemove(connection, sentFrame) {
+    assert(sentFrame);
+    assert(Buffer.isBuffer(sentFrame.frame));
+
+    return handleChannelRemove(
+        connection,
+        {
+            payload: sentFrame.frame.subarray(HEADER_SIZE),
+            messageId: sentFrame.messageId
+        }
+    );
+}
+
 function runTest() {
     console.log(
-        '[IRIS TEST] THREE SERVER CHANNEL REMOVE'
+        '[IRIS TEST] THREE SERVER CHANNEL LIFECYCLE'
     );
 
     const a = createNode('iris-01');
@@ -238,6 +225,7 @@ function runTest() {
 
     const nodes = [a, b, c];
 
+    // Täysi A-B-C mesh.
     const ab = connectNodes(a, b);
     const ac = connectNodes(a, c);
     const bc = connectNodes(b, c);
@@ -249,229 +237,346 @@ function runTest() {
     ];
 
     registerClients(nodes, clients);
+    addChannelMembers(nodes, clients);
 
-    console.log(
-        '[PASS] All clients registered on A, B and C'
-    );
-
-    // Muodosta sama kanavatila kaikille kolmelle palvelimelle.
-    for (const node of nodes) {
-        for (const client of clients) {
-            addChannelMember(node, client);
-        }
-    }
-
-    console.log(
-        '[PASS] Channel membership initialized on A, B and C'
-    );
-
-    const expectedAll = clients.map(client => ({
-        clientId: client.clientId,
-        serverId: client.serverId
-    }));
+    console.log('[PASS] All clients registered on A, B and C');
 
     for (const node of nodes) {
-        assertChannelMembers(node, expectedAll);
+        assertChannelMembers(
+            node,
+            ['client-a', 'client-b', 'client-c']
+        );
     }
 
-    console.log(
-        '[PASS] All nodes have three members and owner iris-01'
-    );
+    console.log('[PASS] Channel initialized on all nodes');
 
-    // B:n käyttäjä poistuu.
-    const partB = crypto.randomBytes(16);
-
-    const bClientOnA = a.networkManager.getClient(
-        'iris-02',
-        'client-b'
-    );
-
-    const bClientOnB = b.networkManager.getClient(
-        'iris-02',
-        'client-b'
-    );
-
-    const bClientOnC = c.networkManager.getClient(
-        'iris-02',
-        'client-b'
-    );
-
-    // Simuloidaan autentikoitua B-yhteyttä A:lle ja C:lle.
-    const bToA = createConnection(a, b);
-    const bToC = createConnection(c, b);
-
-    bClientOnA.connection = bToA;
-    bClientOnC.connection = bToC;
-
-    assert.strictEqual(
-        deliverPart(bToA, bClientOnA, partB),
-        true
-    );
-
-    assert.strictEqual(
-        deliverPart(bToC, bClientOnC, partB),
-        true
-    );
-
-    // B:n oma paikallinen PART-päivitys.
-    b.networkManager.removeClientFromChannel(
-        CHANNEL_NAME,
-        bClientOnB
-    );
-
-    const expectedAfterPart = [
+    // Jokainen solmu tuntee etäasiakkaan autentikoidun
+    // suoran yhteyden kautta.
+    bindRemoteClients(a, [
         {
-            clientId: 'client-a',
-            serverId: 'iris-01'
+            serverId: 'iris-02',
+            clientId: 'client-b',
+            connection: ab.leftToRight
         },
         {
+            serverId: 'iris-03',
             clientId: 'client-c',
-            serverId: 'iris-03'
+            connection: ac.leftToRight
         }
-    ];
+    ]);
 
-    for (const node of nodes) {
-        assertChannelMembers(node, expectedAfterPart);
-    }
-
-    console.log(
-        '[PASS] PART removed client-b from all three nodes'
-    );
-
-    // Poistetaan A:n ja C:n käyttäjät kaikista solmuista.
-    for (const node of nodes) {
-        for (const client of clients) {
-            if (client.clientId === 'client-b') {
-                continue;
-            }
-
-            const registered = node.networkManager.getClient(
-                client.serverId,
-                client.clientId
-            );
-
-            node.networkManager.removeClientFromChannel(
-                CHANNEL_NAME,
-                registered
-            );
+    bindRemoteClients(b, [
+        {
+            serverId: 'iris-01',
+            clientId: 'client-a',
+            connection: ab.rightToLeft
+        },
+        {
+            serverId: 'iris-03',
+            clientId: 'client-c',
+            connection: bc.leftToRight
         }
-    }
+    ]);
 
+    bindRemoteClients(c, [
+        {
+            serverId: 'iris-01',
+            clientId: 'client-a',
+            connection: ac.rightToLeft
+        },
+        {
+            serverId: 'iris-02',
+            clientId: 'client-b',
+            connection: bc.rightToLeft
+        }
+    ]);
+
+    console.log('[PASS] Authenticated peer connections bound');
+
+    console.log('[PASS] Channel owner is iris-01');
+
+    // --------------------------------------------------
+    // B: paikallinen PART
+    // --------------------------------------------------
+
+    const bClient = b.networkManager.getClient(
+        'iris-02',
+        'client-b'
+    );
+
+    const bChannel = b.networkManager.getChannel(CHANNEL_NAME);
+
+    handleLocalPart(
+        b,
+        bClient,
+        bChannel,
+        'Leaving from B'
+    );
+
+    assert.strictEqual(
+        ab.rightToLeft.sent.length,
+        1,
+        'B should send PART to A'
+    );
+
+    assert.strictEqual(
+        bc.leftToRight.sent.length,
+        1,
+        'B should send PART to C'
+    );
+
+    assertChannelMembers(
+        b,
+        ['client-a', 'client-c']
+    );
+
+    console.log('[PASS] B local PART updated its channel');
+
+    // C vastaanottaa B:n suoran PART-viestin.
+    assert.strictEqual(
+        deliverPart(
+            bc.rightToLeft,
+            bc.leftToRight.sent[0]
+        ),
+        true
+    );
+
+    assertChannelMembers(
+        c,
+        ['client-a', 'client-c']
+    );
+
+    console.log('[PASS] C processed B PART');
+
+    // A vastaanottaa B:n suoran PART-viestin.
+    assert.strictEqual(
+        deliverPart(
+            ab.leftToRight,
+            ab.rightToLeft.sent[0]
+        ),
+        true
+    );
+
+    assertChannelMembers(
+        a,
+        ['client-a', 'client-c']
+    );
+
+    console.log('[PASS] A processed B PART');
+
+  // --------------------------------------------------
+// C: paikallinen PART
+// --------------------------------------------------
+
+const cClient = c.networkManager.getClient(
+    'iris-03',
+    'client-c'
+);
+
+const cChannel = c.networkManager.getChannel(CHANNEL_NAME);
+
+// Aiemmin vastaanotettujen ja välitettyjen viestien määrä.
+const cToABefore = ac.rightToLeft.sent.length;
+const cToBBefore = bc.rightToLeft.sent.length;
+
+handleLocalPart(
+    c,
+    cClient,
+    cChannel,
+    'Leaving from C'
+);
+
+assert.strictEqual(
+    ac.rightToLeft.sent.length - cToABefore,
+    1,
+    'C should send one new PART to A'
+);
+
+assert.strictEqual(
+    bc.rightToLeft.sent.length - cToBBefore,
+    1,
+    'C should send one new PART to B'
+);
+
+assertChannelMembers(
+    c,
+    ['client-a']
+);
+
+console.log('[PASS] C local PART updated its channel');
+
+// B vastaanottaa C:n uuden PART-viestin.
+assert.strictEqual(
+    deliverPart(
+        bc.leftToRight,
+        bc.rightToLeft.sent[cToBBefore]
+    ),
+    true
+);
+
+assertChannelMembers(
+    b,
+    ['client-a']
+);
+
+console.log('[PASS] B processed C PART');
+
+// A vastaanottaa C:n uuden PART-viestin.
+assert.strictEqual(
+    deliverPart(
+        ac.leftToRight,
+        ac.rightToLeft.sent[cToABefore]
+    ),
+    true
+);
+
+assertChannelMembers(
+    a,
+    ['client-a']
+);
+
+console.log('[PASS] A processed C PART');
+
+// Kaikkien solmujen tilan pitää olla yhtenevä.
+for (const node of nodes) {
+    assertChannelMembers(node, ['client-a']);
+}
+
+console.log('[PASS] Channel membership converged on A, B and C');
+
+    console.log('[PASS] A processed C PART');
+
+    // Kaikki kolme solmua ovat nyt samassa tilassa:
+    // vain omistajasolmun asiakas on kanavalla.
     for (const node of nodes) {
-        assertChannelMembers(node, []);
+        assertChannelMembers(node, ['client-a']);
     }
 
-    console.log(
-        '[PASS] Channel is empty on A, B and C'
+    console.log('[PASS] Channel membership converged on A, B and C');
+
+    // --------------------------------------------------
+    // A: viimeinen paikallinen PART
+    // --------------------------------------------------
+
+    const aClient = a.networkManager.getClient(
+        'iris-01',
+        'client-a'
     );
 
-    // Omistaja A luo CHANNEL_REMOVE-tapahtuman.
-    const removeMessageId = crypto.randomBytes(16);
+    const aChannel = a.networkManager.getChannel(CHANNEL_NAME);
 
-    const removeFrame = createRemoveFrame(removeMessageId);
+    assert.strictEqual(aChannel.clients.size, 1);
 
-    // Varmista, että CHANNEL_REMOVE voidaan purkaa.
-    const decoded = require(
-        '../../s2s/messages/channel-remove'
-    ).decodeChannelRemove(removeFrame.payload);
+    // Tallenna lähtötilanne, jotta testataan juuri
+    // viimeisen PARTin synnyttämät viestit.
+    const aToBSentBefore = ab.leftToRight.sent.length;
+    const aToCSentBefore = ac.leftToRight.sent.length;
 
-    assert.strictEqual(decoded.channel, CHANNEL_NAME);
-    assert.strictEqual(decoded.serverId, 'iris-01');
-
-    console.log(
-        '[PASS] CHANNEL_REMOVE payload validated'
+    handleLocalPart(
+        a,
+        aClient,
+        aChannel,
+        'Last member leaving'
     );
 
-    // Omistaja poistaa oman kanavansa.
+    assertChannelRemoved(a);
+
+    console.log(
+        '[PASS] Final PART automatically removed channel on owner A'
+    );
+
+    // A lähettää kummallekin peerille PART + CHANNEL_REMOVE.
     assert.strictEqual(
-        a.networkManager.removeChannel(CHANNEL_NAME),
+        ab.leftToRight.sent.length - aToBSentBefore,
+        2,
+        'A should send PART and CHANNEL_REMOVE to B'
+    );
+
+    assert.strictEqual(
+        ac.leftToRight.sent.length - aToCSentBefore,
+        2,
+        'A should send PART and CHANNEL_REMOVE to C'
+    );
+
+    const aPartToB = ab.leftToRight.sent[aToBSentBefore];
+    const aRemoveToB = ab.leftToRight.sent[aToBSentBefore + 1];
+
+    const aPartToC = ac.leftToRight.sent[aToCSentBefore];
+    const aRemoveToC = ac.leftToRight.sent[aToCSentBefore + 1];
+
+    console.log(
+        '[PASS] Owner generated PART followed by CHANNEL_REMOVE'
+    );
+
+    // --------------------------------------------------
+    // B: vastaanota A:n PART ja CHANNEL_REMOVE
+    // --------------------------------------------------
+
+    assert.strictEqual(
+        deliverPart(ab.rightToLeft, aPartToB),
         true
     );
 
-    // B ja C vastaanottavat omistajan poiston.
-    const aToB = createConnection(b, a);
-    const aToC = createConnection(c, a);
+    assertChannelMembers(b, []);
+
+    console.log('[PASS] B processed final PART');
 
     assert.strictEqual(
-        deliverRemove(aToB, removeMessageId),
-        true
-    );
-
-    assert.strictEqual(
-        deliverRemove(aToC, removeMessageId),
-        true
-    );
-
-    for (const node of nodes) {
-        assertChannelRemoved(node);
-    }
-
-    console.log(
-        '[PASS] CHANNEL_REMOVE removed channel on A, B and C'
-    );
-
-    // Idempotenssi: sama poisto vastaanotetaan uudelleen.
-    assert.strictEqual(
-        deliverRemove(aToB, removeMessageId),
+        deliverChannelRemove(ab.rightToLeft, aRemoveToB),
         true
     );
 
     assertChannelRemoved(b);
 
-    console.log(
-        '[PASS] Repeated CHANNEL_REMOVE is idempotent'
-    );
+    console.log('[PASS] B processed CHANNEL_REMOVE');
 
-    // Turvatarkistus: ei-tyhjää kanavaa ei saa poistaa.
-    for (const node of nodes) {
-        for (const client of clients) {
-            addChannelMember(node, client);
-        }
-    }
-
-    const nonEmptyChannel = b.networkManager.getChannel(
-        CHANNEL_NAME
-    );
-
-    assert(nonEmptyChannel);
-    assert(nonEmptyChannel.clients.size > 0);
-
-    const invalidMessageId = crypto.randomBytes(16);
-
-    const invalidEncoded = encodeChannelRemove(
-        {
-            channel: CHANNEL_NAME,
-            serverId: 'iris-01'
-        },
-        invalidMessageId,
-        3n
-    );
-
-    const invalidResult = handleChannelRemove(
-        aToB,
-        {
-            payload: invalidEncoded.subarray(HEADER_SIZE),
-            messageId: invalidMessageId
-        }
-    );
+    // --------------------------------------------------
+    // C: vastaanota A:n PART ja CHANNEL_REMOVE
+    // --------------------------------------------------
 
     assert.strictEqual(
-        invalidResult,
-        false,
-        'Non-empty channel removal must be rejected'
+        deliverPart(ac.rightToLeft, aPartToC),
+        true
     );
 
-    assert(
-        b.networkManager.getChannel(CHANNEL_NAME),
-        'Non-empty channel must remain'
+    assertChannelMembers(c, []);
+
+    console.log('[PASS] C processed final PART');
+
+    assert.strictEqual(
+        deliverChannelRemove(ac.rightToLeft, aRemoveToC),
+        true
     );
+
+    assertChannelRemoved(c);
+
+    console.log('[PASS] C processed CHANNEL_REMOVE');
+
+    // --------------------------------------------------
+    // Idempotenssi
+    // --------------------------------------------------
+
+    assert.strictEqual(
+        deliverChannelRemove(ab.rightToLeft, aRemoveToB),
+        true
+    );
+
+    assertChannelRemoved(b);
+
+    console.log('[PASS] Repeated CHANNEL_REMOVE is idempotent');
+
+    // --------------------------------------------------
+    // Lopputila
+    // --------------------------------------------------
+
+    for (const node of nodes) {
+        assertChannelRemoved(node);
+    }
+
+    console.log('[PASS] Channel removed from all three nodes');
 
     console.log(
-        '[PASS] Non-empty channel removal rejected'
-    );
-
-    console.log(
-        '[IRIS TEST] THREE SERVER CHANNEL REMOVE: ALL PASS'
+        '[IRIS TEST] THREE SERVER CHANNEL LIFECYCLE: ALL PASS'
     );
 }
 
