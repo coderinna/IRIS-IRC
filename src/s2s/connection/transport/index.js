@@ -1,3 +1,6 @@
+
+'use strict';
+
 const { STATES } = require('../states.js');
 
 const sendFrame =
@@ -8,6 +11,9 @@ const flushSendQueue =
 
 const handleData =
     require('./handleData.js');
+
+const removeEmptyChannel =
+    require('../../manager/handlers/remove-empty-channel.js');
 
 
 function setupSocket(connection) {
@@ -25,23 +31,35 @@ function setupSocket(connection) {
 
     connection.socket.on('close', () => {
         if (connection.manager) {
-            connection.manager.networkManager
-                .removeClientsByConnection(
+            const manager = connection.manager;
+            const networkManager = manager.networkManager;
+
+            // Poista yhteyden asiakkaat ja kerää tyhjentyneet kanavat.
+            const emptiedChannels =
+                networkManager.removeClientsByConnection(
                     connection
                 );
 
-            connection.manager.remoteClients
-                .removeByConnection(
-                    connection
+            // Siivoa muut yhteyteen liittyvät rekisterit.
+            manager.remoteClients.removeByConnection(
+                connection
+            );
+
+            manager.unregisterRemoteServer(
+                connection
+            );
+
+            manager.removeConnection(
+                connection
+            );
+
+            // Omistajapalvelin käynnistää CHANNEL_REMOVE-tapahtuman.
+            for (const channelName of emptiedChannels) {
+                removeEmptyChannel(
+                    manager,
+                    channelName
                 );
-
-            connection.manager.unregisterRemoteServer(
-                connection
-            );
-
-            connection.manager.removeConnection(
-                connection
-            );
+            }
         }
 
         connection.cleanup();

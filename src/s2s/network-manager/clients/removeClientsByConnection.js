@@ -1,10 +1,14 @@
-// src/s2s/network-manager/clients/removeClientsByConnection.js
 
+'use strict';
+
+// src/s2s/network-manager/clients/removeClientsByConnection.js
 
 module.exports = function removeClientsByConnection(
     manager,
     connection
 ) {
+    const affectedChannels = new Set();
+
     for (const [key, client] of manager.clients) {
         if (client.connection !== connection) {
             continue;
@@ -12,11 +16,18 @@ module.exports = function removeClientsByConnection(
 
         // Poista asiakas kaikista verkkokanavista.
         for (const [channelName, channel] of manager.channels) {
-            if (channel.clients.has(client)) {
-                manager.removeClientFromChannel(
-                    channelName,
-                    client
-                );
+            if (!channel.clients.has(client)) {
+                continue;
+            }
+
+            manager.removeClientFromChannel(
+                channelName,
+                client
+            );
+
+            // Kerää vain kanavat, jotka todella tyhjenivät.
+            if (channel.clients.size === 0) {
+                affectedChannels.add(channelName);
             }
         }
 
@@ -29,18 +40,6 @@ module.exports = function removeClientsByConnection(
             `(${client.clientId || client.id || 'unknown'})`
         );
     }
-};
 
-
-/*
-module.exports = function removeClientsByConnection(
-    manager,
-    connection
-) {
-    for (const [key, client] of manager.clients) {
-        if (client.connection === connection) {
-            manager.clients.delete(key);
-        }
-    }
+    return [...affectedChannels];
 };
-*/

@@ -1,41 +1,34 @@
 
-# Jäljellä oleva ydintyö 🌸 IRIS IRCd
+# Tehty ydintyö 🌸 IRIS IRCd
 
 <!-- TOC START -->
 
-- [1. IRC Server Foundation ✅](#irc-server-foundation)
-- [2. IRC Core & Channel System ✅](#irc-core-channel-system)
-- [3. IRIS Protocol Foundation ✅](#iris-protocol-foundation)
-- [4. S2S Lifecycle & Handshake ✅](#s2s-lifecycle-handshake)
-- [5. S2S Security Hardening ✅](#s2s-security-hardening)
-- [6. Network State & Server Topology ✅](#network-state-server-topology)
-- [7. Client Propagation ✅](#client-propagation)
-- [8. Message Routing ✅](#message-routing)
-- [9. Cross-Server IRC Functionality  ✅](#cross-server-irc-functionality)
-  - [9.1. IRC CORE ✅](#irc-core)
-  - [9.2. S2S TRANSPORT ✅](#s2s-transport)
-  - [9.3. CLIENT PROPAGATION ✅](#client-propagation-1)
-  - [9.4. MESSAGE ROUTING ✅](#message-routing-1)
+- [1. IRC Server Foundation](#irc-server-foundation)
+- [2. IRC Core & Channel System](#irc-core-channel-system)
+- [3. IRIS Protocol Foundation](#iris-protocol-foundation)
+- [4. S2S Lifecycle & Handshake](#s2s-lifecycle-handshake)
+- [5. S2S Security Hardening](#s2s-security-hardening)
+- [6. Network State & Server Topology](#network-state-server-topology)
+- [7. Client Propagation](#client-propagation)
+- [8. Message Routing](#message-routing)
+- [9. Cross-Server IRC Functionality](#cross-server-irc-functionality)
+  - [9.1. IRC CORE](#irc-core)
+  - [9.2. S2S TRANSPORT](#s2s-transport)
+  - [9.3. CLIENT PROPAGATION](#client-propagation-1)
+  - [9.4. MESSAGE ROUTING](#message-routing-1)
 - [10. Channel State Sync 🟡](#channel-state-sync)
-  - [10.1. CHANNEL STATE ✅](#channel-state)
-  - [10.2. CHANNEL MEMBERSHIP 🟡](#channel-membership)
-  - [10.3. CHANNEL LIFECYCLE 🟡](#channel-lifecycle)
-  - [10.4. CHANNEL MODES 🟡](#channel-modes)
-  - [10.5. CHANNEL TOPIC Valmis](#channel-topic-valmis)
-  - [10.6. CHANNEL ROUTING STATE 🟡](#channel-routing-state)
-- [11. S2S Reliability  🟡](#s2s-reliability)
-- [12. Authentication & Authorization 🟡](#authentication-authorization)
+  - [10.1. CHANNEL STATE](#channel-state)
+  - [10.2. CHANNEL MEMBERSHIP](#channel-membership)
+  - [10.3. CHANNEL LIFECYCLE](#channel-lifecycle)
+  - [10.4. CHANNEL MODES](#channel-modes)
+  - [10.5. CHANNEL TOPIC](#channel-topic)
+  - [10.6. CHANNEL ROUTING STATE](#channel-routing-state)
+- [11. S2S Reliability](#s2s-reliability)
+- [12. Authentication & Authorization](#authentication-authorization)
   - [12.1. S2S Security](#s2s-security)
-- [13. Kohta	Mitä IRISissä on tehty](#kohta-mitä-irisissä-on-tehty)
-- [14. Osittain toteutettu tai vaatii lisävarmistuksen](#osittain-toteutettu-tai-vaatii-lisävarmistuksen)
-- [15. Vielä tekemättä tai vahvistamatta](#vielä-tekemättä-tai-vahvistamatta)
-  - [15.1. IRC-Client Authentication = miten IRC-käyttäjä tunnistautuu IRC-palvelimelle](#irc-client-authentication-miten-irc-käyttäjä-tunnistautuu-irc-palvelimelle)
-  - [15.2. IRC Operator Authentication (OPIT)= miten palvelimen ylläpitäjä tunnistautuu IRC-operaattoriksi](#irc-operator-authentication-opit-miten-palvelimen-ylläpitäjä-tunnistautuu-irc-operaattoriksi)
-  - [15.3. Authorization & Permission Management = Mitä tunnistetut käyttäjät ja palvelimet saavat tehdä IRIS-verkossa](#authorization-permission-management-mitä-tunnistetut-käyttäjät-ja-palvelimet-saavat-tehdä-iris-verkossa)
-  - [15.4. Connection Security = IRC-clientien ja IRIS-palvelinten välisten yhteyksien suojaaminen](#connection-security-irc-clientien-ja-iris-palvelinten-välisten-yhteyksien-suojaaminen)
 
 <!-- TOC END -->
-## 1. IRC Server Foundation ✅
+## 1. IRC Server Foundation
 
 Ensimmäisessä vaiheessa rakennettiin IRIS IRCd perusta.
 
@@ -51,7 +44,7 @@ Ensimmäisessä vaiheessa rakennettiin IRIS IRCd perusta.
 
 **Tulos:** IRIS pystyi toimimaan itsenäisenä IRC-palvelimena.
 
-## 2. IRC Core & Channel System ✅
+## 2. IRC Core & Channel System
 
 Seuraavaksi rakennettiin varsinaisen IRC-palvelimen toimintalogiikka.
 
@@ -67,7 +60,7 @@ Seuraavaksi rakennettiin varsinaisen IRC-palvelimen toimintalogiikka.
 
 **Tulos:** yhdellä IRIS-palvelimella toimiva IRC oli käyttökelpoinen kokonaisuus.
 
-## 3. IRIS Protocol Foundation ✅
+## 3. IRIS Protocol Foundation
 
 Rakennettiin IRISin oma server-to-server-protokollan perusta.
 
@@ -83,7 +76,7 @@ Rakennettiin IRISin oma server-to-server-protokollan perusta.
 
 **Tulos:** IRISillä oli oma määritelty protokollakerros palvelinten välistä kommunikaatiota varten.
 
-## 4. S2S Lifecycle & Handshake ✅
+## 4. S2S Lifecycle & Handshake
 
 Rakennettiin S2S-yhteyksien elinkaari ja palvelinten välinen kättely.
 
@@ -100,7 +93,7 @@ Rakennettiin S2S-yhteyksien elinkaari ja palvelinten välinen kättely.
 
 **Tulos:** IRIS-palvelimet pystyivät muodostamaan ja ylläpitämään hallittuja S2S-yhteyksiä.
 
-## 5. S2S Security Hardening ✅
+## 5. S2S Security Hardening
 
 Tässä tehtiin se iso security/hardening-vaihe .
 
@@ -121,7 +114,7 @@ Tässä tehtiin se iso security/hardening-vaihe .
 tilakoneeseen perustuva perusta ennen varsinaisen
 verkko- ja viestireitityksen rakentamista.
 
-## 6. Network State & Server Topology ✅
+## 6. Network State & Server Topology
 
 S2S-yhteyksien päälle rakennettiin verkon tilanhallinta.
 
@@ -148,7 +141,7 @@ iris-01
 
 **Tulos:** IRIS ymmärtää, missä serverissä verkon clientit ja muut serverit sijaitsevat.
 
-## 7. Client Propagation ✅
+## 7. Client Propagation
 
 Seuraavaksi clientien tila alettiin välittää S2S-verkon yli.
 
@@ -163,7 +156,7 @@ Seuraavaksi clientien tila alettiin välittää S2S-verkon yli.
 
 **Tulos:** eri IRIS-palvelimet tuntevat koko verkon clientit.
 
-## 8. Message Routing ✅
+## 8. Message Routing
 
 Viimeisessä valmistuneessa vaiheessa rakennettiin varsinainen IRC-viestien reititys verkon läpi.
 
@@ -181,13 +174,13 @@ Viimeisessä valmistuneessa vaiheessa rakennettiin varsinainen IRC-viestien reit
 
 **Tulos:** eri IRIS-palvelimille liittyneet IRC-clientit voivat kommunikoida keskenään normaalin IRC tapaan.
 
-## 9. Cross-Server IRC Functionality  ✅
+## 9. Cross-Server IRC Functionality
 
 IRIS toimii käyttäjän näkökulmasta yhtenä multi-server IRC-verkkona.
 
 Jaettu ala-osioihin:
 
-### 9.1. IRC CORE ✅
+### 9.1. IRC CORE
 
 IRC Core = yhden IRIS-palvelimen normaali IRC-toiminta.
 
@@ -205,7 +198,7 @@ IRC Core = yhden IRIS-palvelimen normaali IRC-toiminta.
 * IRC Core muodostaa perustan S2S-protokollalle ja hajautetulle IRIS-verkostolle.
 * Käyttäjät voivat käyttää IRISiä tavallisilla IRC-asiakasohjelmilla.
 
-### 9.2. S2S TRANSPORT ✅
+### 9.2. S2S TRANSPORT
 
 S2S Transport = miten IRIS-palvelimet kommunikoivat keskenään.
 
@@ -222,7 +215,7 @@ S2S Transport = miten IRIS-palvelimet kommunikoivat keskenään.
 **Tulos:**
 IRIS-palvelimet pystyvät muodostamaan keskenään tunnistetun ja hallitun TCP-yhteyden sekä välittämään protokollaviestit luotettavasti IRISin oman frame-rakenteen avulla.
 
-### 9.3. CLIENT PROPAGATION ✅
+### 9.3. CLIENT PROPAGATION
 
 Client Propagation = miten yhden palvelimen clientit tunnetaan koko IRIS-verkossa.
 
@@ -239,7 +232,7 @@ Client Propagation = miten yhden palvelimen clientit tunnetaan koko IRIS-verkoss
 IRIS ylläpitää yhtenäistä client-tilaa koko palvelinverkossa.
 Käyttäjät ja heidän tilamuutoksensa välittyvät palvelimelta toiselle myös useamman palvelimen ketjuissa.
 
-### 9.4. MESSAGE ROUTING ✅
+### 9.4. MESSAGE ROUTING
 
 Message Routing = miten viesti löytää oikean clientin tai kanavan koko IRIS-verkon läpi.
 Message Routing päättää, minne IRC-viesti toimitetaan IRIS-verkossa.
@@ -267,7 +260,7 @@ Channel State Sync tarkoittaa sitä, miten IRC-kanavien tila pidetään yhdenmuk
 
 Tavoitteena on, että kaikki verkon palvelimet ylläpitävät oikeaa tietoa kanavista, niiden jäsenistä, asetuksista ja reitityksestä.
 
-### 10.1. CHANNEL STATE ✅
+### 10.1. CHANNEL STATE
 
 Channel State = kanavan perustila ja sen synkronointi palvelinten välillä.
 
@@ -291,18 +284,12 @@ Lisäksi oikeilla IRC-clienteillä testatuu (eri servereillä ollessa)
 - QUIT eri palvelimilla
 - NICK eri palvelimilla
 
-Varmistettava:
-- Member removal -reunatapaukset
-- Empty channel cleanup
- - Viimeisen remote-käyttäjän poistumisen jälkeinen tyhjennys
-
-
 Tulos:
 - IRIS välittää kanavien perustilan ja clientien tilatiedot palvelinten välillä.
 - Initial CHANNEL_STATE- ja reconnect-synkronointi toimivat.
 - Palvelinjoukon, omistajuuden ja moodien muutosten kattava synkronointi vaatii vielä testausta.
 
-### 10.2. CHANNEL MEMBERSHIP 🟡
+### 10.2. CHANNEL MEMBERSHIP
 
 Channel Membership = miten käyttäjien jäsenyydet välitetään ja ylläpidetään palvelinten välillä.
 
@@ -316,17 +303,12 @@ Toteutettu ja toimivaksi varmistettu:
 - PART-tapahtuman välittyminen kolmen palvelimen verkossa
 - Jäsenen poistuminen kaikkien kolmen palvelimen kanavatilasta
 
-Toteutettu, mutta vaatii vielä testausta:🟡
-- Member removal 
-- Empty channel cleanup 
-- Viimeisen remote-käyttäjän poistumisen jälkeinen tyhjennys
-
 Tulos:
 - IRIS välittää JOIN- ja PART-tapahtumat palvelinten välillä.
 - Remote-jäsenyydet näkyvät verkon muilla palvelimilla.g
 - Jäsenen poistumisen ja tyhjentyneen kanavan siivoamisen reunatapaukset vaativat vielä testausta.
 
-### 10.3. CHANNEL LIFECYCLE 🟡
+### 10.3. CHANNEL LIFECYCLE
 
 Channel Lifecycle = miten kanava syntyy, löytyy ja poistuu IRIS-verkosta.
 
@@ -336,24 +318,12 @@ Toteutettu ja toimivaksi varmistettu:
 - Channel discovery reconnect recovery -tilanteessa
 - Reconnect recovery palauttaa olemassa olevan #test-kanavan iris-02-palvelimen NetworkManageriin
 
-Toteutettu, mutta vaatii vielä testausta: 🟡
-- Channel removal – removeChannel() on toteutettu, mutta kanavan poistumista koko verkosta ei ole vielä testattu.
-- Empty channel cleanup – paikallinen tyhjennysrakenne on toteutettu, mutta viimeisen jäsenen poistumisen jälkeistä kanavan poistamista ei ole vielä testattu usean palvelimen verkossa.
-
-🟡 Varmistettava:
-- Kanavan ensimmäisen luonnin päästä päähän -testi kahden palvelimen välillä
-- Kanavan poistumisen välittyminen koko verkkoon
-- Viimeisen paikallisen jäsenen poistumisen jälkeinen kanavan tyhjennys
-- Viimeisen remote-jäsenen poistumisen jälkeinen kanavan tyhjennys
-- Tyhjentyneen kanavan poistuminen kaikkien palvelinten NetworkManagereista
-- Kanavan poistumisen jälkeisen tilan oikeellisuus uudelleenyhdistämisessä
-
 Tulos:
 - IRIS pystyy luomaan paikallisia ja vastaanottamaan remote-kanavia.
 - Kanavien löytyminen reconnect recovery -tilanteessa on varmistettu.
 - Kanavan poistuminen ja tyhjentyneen kanavan poistaminen koko verkosta vaativat vielä testausta.
 
-### 10.4. CHANNEL MODES 🟡
+### 10.4. CHANNEL MODES
 
 Channel Modes = kanavan asetusten, käyttöoikeuksien ja viestirajoitusten hallinta sekä niiden välittäminen palvelinten välillä.
 
@@ -389,30 +359,12 @@ Toiminnallisesti varmistettu:
 - +k – kanavasalasanan toiminta
 - +l – käyttäjämäärän rajoitus
 
-Varmistettava:
-- [ ] +m-moodin toiminnallinen testaus
-- [ ] +n-moodin toiminnallinen testaus
-- [ ] +v-moodin toiminnallinen testaus
-- [ ] Kaikkien moodien CHANNEL_STATE-synkronointi
-- [ ] MODE-muutosten reconnect-synkronointi
-- [ ] Yli kahden palvelimen MODE-testit
-- [ ] MODE-testit eri kanavilla ja useilla samanaikaisilla kanavilla
-- [ ] Virheellisten moodikirjainten ja parametrien käsittely
-
-MODE-oikeuksien reunatapaukset:
-- [ ] Operaattori poistaa omat oikeutensa
-- [ ] Operaattori yrittää antaa oikeudet kanavan ulkopuoliselle
-- [ ] Tavallinen käyttäjä yrittää muuttaa moodia
-- [ ] Tuntematon moodikirjain
-- [ ] Virheelliset MODE-parametrit
-- [ ] Remote-operaattorin oikeuksien tarkistus
-
 Tulos:
 - MODE-viestien S2S-rakenne, lähetys, vastaanotto ja edelleenreititys on toteutettu.
 - Keskeisten moodien käsittely ja käyttöoikeustarkistukset ovat olemassa.
 - Moodien kattava toiminnallinen testaus, synkronointi ja reunatapaukset vaativat vielä varmistamista.
 
-### 10.5. CHANNEL TOPIC ✅
+### 10.5. CHANNEL TOPIC
 
 Channel Topic = kanavan näkyvän aiheen tai kuvauksen hallinta ja välittäminen palvelinten välillä.
 
@@ -432,7 +384,7 @@ Tulos:
 - Topic-muutokset päivittyvät vastaanottaville palvelimille ja näkyvät paikallisille käyttäjille.
 - Topicin asettaminen, muuttaminen ja poistaminen on toteutettu.
 
-### 10.6. CHANNEL ROUTING STATE 🟡
+### 10.6. CHANNEL ROUTING STATE
 
 Channel Routing State = tieto siitä, missä palvelimissa tietty kanava ja sen jäsenet sijaitsevat, jotta kanavaliikenne voidaan reitittää oikeisiin suuntiin.
 
@@ -445,15 +397,12 @@ Toteutettu:
 - PART-kehyksen edelleenreititys keskimmäiseltä palvelimelta molemmille naapureille
 - Vastaanottavien palvelinten ACK-kuittaukset
 
-🟡 Vaatii vielä varmistamista: 
-Palvelimen katoamisen jälkeinen reititystilan päivitys ei vielä varmistettuu, kunnes se on erikseen testattu varmasti. 
-
 Tulos:
 - IRIS pystyy välittämään kanavaliikennettä palvelinten välillä.
 - Remote-jäsenyydet ja kanavatiedot ovat reitityksen perustana.
 - Palvelintietojen kattava ylläpito ja reititystilan muutostilanteet vaativat vielä testausta.
 
-## 11. S2S Reliability  🟡
+## 11. S2S Reliability
 
 S2S Reliability tarkoittaa sitä, miten IRIS-palvelinten välinen verkkoyhteys ja viestinvälitys toimivat virhe-, katkos- ja palautumistilanteissa.
 
@@ -468,28 +417,13 @@ Toteutettu:
 - Connection cleanup
 - Sequence number handling (perustoiminta)
 
-Varmistettava:
-- [ ] Virheellisten ja vanhojen sequence number -arvojen käsittely
-- [ ] Puuttuvien ACK-kuittausten ja timeoutien käsittely
-- [ ] Duplikaattiviestien eston toiminta virhetilanteissa
-- [ ] Virheellisten tai puutteellisten viestien käsittely
-- [ ] Odottamattomien viestien käsittely eri yhteystiloissa
-- [ ] S2S-yhteyden katkeaminen kesken viestinvälityksen
-- [ ] Reconnect ja S2S-yhteyden palautuminen
-- [ ] Vanhentuneiden reittitietojen poistaminen
-- [ ] Samanaikaisten S2S-yhteyskatkojen käsittely
-- [ ] Netsplit-tilanteiden käsittely ja niistä palautuminen
-- [ ] Osittaisen verkkokatkon jälkeinen yhteyksien palautuminen
-- [ ] Viestien silmukkareitityksen eston toiminta
-- [ ] Palvelinten ristiriitaisen verkkotilan tunnistaminen ja ratkaiseminen
-
 Tulos:
 - IRISin S2S-yhteyksien ja viestinvälityksen virhetilanteiden hallinta varmistetaan järjestelmällisesti.
 - Yhteyskatkot eivät saa jättää verkkoon virheellisiä tai vanhentuneita reititystietoja.
 - Palvelinten välisten yhteyksien tulee palautua hallitusti katkosten jälkeen.
 - Netsplit- ja osittaisten yhteyskatkojen käsittely varmistetaan usean palvelimen testeillä.
 
-## 12. Authentication & Authorization 🟡
+## 12. Authentication & Authorization
 
 ### 12.1. S2S Security
 
@@ -498,155 +432,55 @@ Nyt testataan, kestääkö IRIS myös oikean hajautetun IRC-verkon häiriöitä 
 
 Toteutettu
 1. Palvelinten tunnistaminen ja autentikointi
-- [x] Palvelinten HELLO-tunnistus
-- [x] AUTH-autentikointi
-- [x] Molemminpuolinen palvelinautentikointi
-- [x] TrustRegistry eli luottamusrekisteri
-- [x] Tuntemattomien palvelinten tunnistaminen ja hylkääminen
-- [x] Virheellisen autentikoinnin hylkääminen
-- [x] Palvelimen CONNECT-oikeuden tarkistus
-- [x] Palvelinidentiteetin validointi (serverId ja serverName)
+- Palvelinten HELLO-tunnistus
+- AUTH-autentikointi
+- Molemminpuolinen palvelinautentikointi
+-  TrustRegistry eli luottamusrekisteri
+- Tuntemattomien palvelinten tunnistaminen ja hylkääminen
+- Virheellisen autentikoinnin hylkääminen
+-  Palvelimen CONNECT-oikeuden tarkistus
+- Palvelinidentiteetin validointi (serverId ja serverName)
 
 2. Yhteyden muodostaminen ja hallinta
-- [x] SERVER-tietojen välitys
-- [x] READY-vaiheen valtuutustarkistus
-- [x] CONNECTED-tilaan siirtyminen
-- [x] Verkkotopologian rekisteröinti
-- [x] PING/PONG-heartbeat
-- [x] Kahden palvelimen välinen S2S-yhteys
+- SERVER-tietojen välitys
+- READY-vaiheen valtuutustarkistus
+- CONNECTED-tilaan siirtyminen
+- Verkkotopologian rekisteröinti
+-  PING/PONG-heartbeat
+-  Kahden palvelimen välinen S2S-yhteys
 
 3. Tapahtumien välitys
-- [x] JOIN-tapahtumien välitys
-- [x] IRC-viestien välitys
-- [x] Palvelinten esittely ja edelleen välitys
-- [x] Introduce-oikeuden tarkistus palvelimen esittelyssä
+- JOIN-tapahtumien välitys
+- IRC-viestien välitys
+-  Palvelinten esittely ja edelleen välitys
+-  Introduce-oikeuden tarkistus palvelimen esittelyssä
 
 4. Valtuutus ja tietoturva
-- [x] Sisään tulevan liikenteen keskitetty valtuutus (authorizeAction)
-- [x] Lähtevän liikenteen valtuutus (authorizeOutbound)
-- [x] Lähtevän liikenteen introduce-, route- ja sync-policy-tarkistukset
-- [x] Luottamuksen peruuttaminen TrustRegistryssä
-- [x] Palvelinten roolipohjaisen valtuutuksen peruslogiikka
-- [x] Sisään tulevan ROUTE- ja SYNC-liikenteen valtuutustarkistukset
-- [x] Lähtevän ROUTE- ja SYNC-liikenteen valtuutustarkistukset
-- [x] Kielletyn liikenteen estäminen ennen lähetystä tai käsittelyä
+- Sisään tulevan liikenteen keskitetty valtuutus (authorizeAction)
+- Lähtevän liikenteen valtuutus (authorizeOutbound)
+- Lähtevän liikenteen introduce-, route- ja sync-policy-tarkistukset
+- Luottamuksen peruuttaminen TrustRegistryssä
+- Palvelinten roolipohjaisen valtuutuksen peruslogiikka
+- Sisään tulevan ROUTE- ja SYNC-liikenteen valtuutustarkistukset
+- Lähtevän ROUTE- ja SYNC-liikenteen valtuutustarkistukset
+-  Kielletyn liikenteen estäminen ennen lähetystä tai käsittelyä
 
 5. Valtuutuksen kattavuus ja testaus
-- [x] Route- ja sync-valtuutuksen peruslogiikan testaus
-- [x] Kaikkien kahdeksan ROUTE-kehystyypin sisään tulevan valtuutuksen testaus
-- [x] Molempien SYNC-kehystyyppien sisään tulevan valtuutuksen testaus
-- [x] Kaikkien kahdeksan ROUTE-kehystyypin lähtevän valtuutuksen testaus
-- [x] Molempien SYNC-kehystyyppien lähtevän valtuutuksen testaus
-- [x] Kiellettyjen lähtevien kehysten lähetyksen estäminen
-- [x] TrustRegistry-luottamuksen peruuttamisen vaikutuksen testaus
-- [x] Peruutetun palvelimen ROUTE- ja SYNC-valtuutuksen hylkääminen
-- [x] Epäonnistuneen lähetyksen ACK-seurannan siivoaminen
-- [x] Aktiivisen S2S-yhteyden socketin sulkemisen toiminnan testaus
-- [x] Lopullinen S2S-valtuutuksen integraatiotesti: 47/47 hyväksytty
+-  Route- ja sync-valtuutuksen peruslogiikan testaus
+- Kaikkien kahdeksan ROUTE-kehystyypin sisään tulevan valtuutuksen testaus
+-  Molempien SYNC-kehystyyppien sisään tulevan valtuutuksen testaus
+-  Kaikkien kahdeksan ROUTE-kehystyypin lähtevän valtuutuksen testaus
+-  Molempien SYNC-kehystyyppien lähtevän valtuutuksen testaus
+-  Kiellettyjen lähtevien kehysten lähetyksen estäminen
+-  TrustRegistry-luottamuksen peruuttamisen vaikutuksen testaus
+-  Peruutetun palvelimen ROUTE- ja SYNC-valtuutuksen hylkääminen
+-  Epäonnistuneen lähetyksen ACK-seurannan siivoaminen
+-  Aktiivisen S2S-yhteyden socketin sulkemisen toiminnan testaus
+-  Lopullinen S2S-valtuutuksen integraatiotesti: 47/47 hyväksytty
 
 6. Aktiivisen yhteyden oikeuksien peruuttaminen
-- [x] TrustRegistry-luottamuksen peruuttamisen kytkeminen aktiivisten yhteyksien sulkemiseen tuotantotason toiminnassa
-- [x] Managerin kautta tehtävän luottamuksen peruuttamisen testaaminen oikealla aktiivisella S2S-yhteydellä
-- [x] Route-oikeuden poistamisen vaikutuksen testaaminen aktiivisessa yhteydessä
-- [x] Sync-oikeuden poistamisen vaikutuksen testaaminen aktiivisessa yhteydessä
-- [x] Oikeuksien poistamisen vaikutuksen varmistaminen kaikissa reititys- ja synkronointitoiminnoissa
-
-## 13. Kohta	Mitä IRISissä on tehty
-
-* TLS S2S-yhteyksille	Palvelimen valtuutus tarkistaa TLS-vaatimuksen.
-* Palvelinkohtaiset salaisuudet	TrustRegistry tallentaa palvelimen serverId- ja secret-tiedot.
-* Salaisuuden vertailu	verifySecret() käyttää crypto.timingSafeEqual-vertailua.
-* Replay-/duplikaattiviestien esto	messageId-tunniste tarkistetaan ennen viestin käsittelyä.
-* Viestijärjestyksen tarkistus	validateSequence tarkistaa saapuvan kehyksen sekvenssin.
-* Viestitunnisteiden validointi	validateMessageId tarkistaa viestitunnisteen ennen käsittelyä.
-* Pakettien syötevalidointi	S2S-kehysten ja esimerkiksi CHANNEL_STATE-viestien kenttiä validoidaan.
-* Rate limiting	validateRateLimit on kytketty saapuvien kehysten validointiin.
-* Palvelimen luotettavuuden tarkistus	authorizeServer() tarkistaa TrustRegistry-merkinnän.
-* Roolien ja kyvykkyyksien tarkistus	Palvelimen roolit ja vaaditut capabilities tarkistetaan.
-* Aktiivisen yhteyden oikeuksien poisto	TrustRegistry-revokaatio sulkee aktiivisen yhteyden. Tämä testattiin integraatiotestillä.
-* Turvallinen asiakasidentiteetti	Asiakkailla on UUID-pohjainen clientId ja palvelinkohtainen identiteetti.
-* Duplikaattiviestien esto on toteutettu yhteyskohtaisella messageIds-Setillä. Sen historia on rajattu maxMessageIds-arvolla, joten kyseessä ei ole rajattomasti kasvava muistirakenne.
-
-## 14. Osittain toteutettu tai vaatii lisävarmistuksen
-
-* TLS-salauksen kattavuus	TLS-vaatimus tarkistetaan valtuutuksessa, mutta koko yhteyden muodostuksen ja sertifikaattien hallinnan kattavuus pitää vielä varmistaa.
-* Replay-hyökkäysten esto	Sekvenssi- ja messageId-tarkistukset ovat olemassa. Viestitunnisteiden historia on kuitenkin yhteyskohtainen ja rajattu.
-* Pakettien kokorajojen valvonta	Varsinaista kattavaa kokorajojen toteutusta ei ole vielä vahvistettu.
-* Kaikkien S2S-pakettien alkuperän tarkistus	Yhteyden ja etäasiakkaan identiteettiä tarkistetaan esimerkiksi JOIN-käsittelyssä. Kaikkien viestityyppien kattavuus pitää vielä tarkistaa.
-* Syötteiden kattava validointi	Useita validointikerroksia on olemassa, mutta kaikkien frame-tyyppien kattavuus ei ole vielä todistettu.
-* Reitityssilmukoiden esto	Ei vielä vahvistettua näyttöä kattavasta toteutuksesta.
-* ID-törmäysten esto	UUID-pohjainen tunnistus on käytössä, mutta törmäysten käsittelyä ei ole erikseen vahvistettu.
-
-## 15. Vielä tekemättä tai vahvistamatta
-
-- Credential management eli keskitetty tunnistetietojen hallinta.
-- Salaisuuksien turvallinen tallennus pysyvästi.
-- Salaisuuksien kierrätys eli key rotation.
-- Nonce- ja istuntokohtainen tunnistus erillisenä mekanismina.
-- Yhteysmäärien rajoitukset.
-- Turvallisuuslokituksen kattava tarkistus, jotta salaisuudet tai tunnistetiedot eivät vuoda lokeihin.
-- Yksittäisten toimintojen keskitetty valtuutus jokaiselle S2S-kehykselle. authorizeServer() on olemassa, mutta esimerkiksi introduce-, route- ja sync-toimintojen keskitetty tarkistus oli vielä kesken.
-
-### 15.1. IRC-Client Authentication = miten IRC-käyttäjä tunnistautuu IRC-palvelimelle
-
-**Tarkistettavaa ja toteutettavaa:**
-- [ ] IRC PASS -komennon käsittely, jos palvelimella vaaditaan salasana
-- [ ] Käyttäjän tunnistautumistilan hallinta
-- [ ] Salasanojen turvallinen tallennus ja vertailu
-- [ ] Virheellisten tunnistetietojen hylkääminen
-- [ ] Tunnistautumisen virhetilanteet
-- [ ] Rekisteröitymisen ja tunnistautumisen oikea järjestys
-- [ ] Yhteensopivuus käytettävien IRC-clientien kanssa
-- [ ] Mahdollinen SASL-tuki erillisenä laajennuksena
-
-### 15.2. IRC Operator Authentication (OPIT)= miten palvelimen ylläpitäjä tunnistautuu IRC-operaattoriksi
-
-**Tarkistettavaa ja toteutettavaa:**
-- [ ] OPER-komennon toteutus
-- [ ] Operaattoritunnistetietojen hallinta
-- [ ] Operaattoriksi tunnistautuminen
-- [ ] Virheellisten operaattoritunnusten hylkääminen
-- [ ] Operaattorioikeuksien myöntäminen
-- [ ] Operaattorioikeuksien poistaminen
-- [ ] Operaattorin oikeuksien tarkistus komentojen yhteydessä
-
-### 15.3. Authorization & Permission Management = Mitä tunnistetut käyttäjät ja palvelimet saavat tehdä IRIS-verkossa
-
-**Tarkistettavaa ja toteutettavaa:**
-- [ ] IRC-käyttäjien oikeuksien tarkistus
-- [ x] IRC operator -oikeuksien tarkistus
-- [x ] Channel operator -oikeuksien tarkistus
-- [x ] Voice-oikeuksien tarkistus
-- [ ] Channel mode -muutosten käyttöoikeudet
-- [x ] TOPIC-muutosten käyttöoikeudet
-- [ ] Remote-clientien oikeuksien tarkistus
-- [ ] Remote operator -oikeuksien yhdenmukaisuus
-- [ ] Palvelinten välisten komentojen ja tapahtumien valtuutus
-- [ ] Luvattomien toimintojen hylkääminen
-
-### 15.4. Connection Security = IRC-clientien ja IRIS-palvelinten välisten yhteyksien suojaaminen
-
-Connection Security = IRC-clientien ja IRIS-palvelinten välisten yhteyksien suojaaminen.
-
-**Tarkistettavaa:**
-- [ ] IRC-clientien TLS-yhteydet
-- [ ] S2S-yhteyksien TLS-suojaus
-- [ ] Sertifikaattien validointi
-- [ ] Suojaamattomien yhteyksien käytännöt
-- [ ] Tunnistetietojen suojaaminen lokituksessa
-- [ ] Yhteyksien ja tunnistautumisyritysten rajoittaminen
-
-**Tulos:**
-
-- IRIS-palvelimet tunnistavat luotettavasti toisensa ennen verkkoon liittymistä.
-- IRC-käyttäjien ja operaattorien tunnistautuminen voidaan toteuttaa hallitusti.
-- Käyttöoikeudet tarkistetaan sekä paikallisessa IRC-toiminnassa että hajautetussa IRIS-verkossa.
-- Palvelinten ja käyttäjien yhteydet voidaan suojata asianmukaisesti.
-
-
-/me – CTCP ACTION
-- 🟢 ACTION kanavalle – Testattu. /me lähettää CTCP ACTION -viestin kanavalle ja toimii.
-- 🟡 ACTION yksityisviestinä – Toteutus ja toiminta testaamatta.
-- 🟡 Tyhjä /me – Tyhjän viestin käsittely testaamatta.
-- 🟡 CTCP-ohjausmerkkien käsittely – CTCP-ohjausmerkkien oikea käsittely ja validointi testaamatta.
-- 🟡 Tavallisen PRIVMSG-toiminnan säilyminen – Varmistettava, ettei /me-toteutus riko tavallisia yksityis- tai kanavaviestejä.
+-  TrustRegistry-luottamuksen peruuttamisen kytkeminen aktiivisten yhteyksien sulkemiseen tuotantotason toiminnassa
+- Managerin kautta tehtävän luottamuksen peruuttamisen testaaminen oikealla aktiivisella S2S-yhteydellä
+- Route-oikeuden poistamisen vaikutuksen testaaminen aktiivisessa yhteydessä
+- Sync-oikeuden poistamisen vaikutuksen testaaminen aktiivisessa yhteydessä
+- Oikeuksien poistamisen vaikutuksen varmistaminen kaikissa reititys- ja synkronointitoiminnoissa

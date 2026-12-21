@@ -1,4 +1,5 @@
-// src/s2s/manager/handlers/setupEvents.js
+
+'use strict';
 
 const events = require('../../../events');
 
@@ -12,6 +13,9 @@ const handleQuit = require('./quit');
 const handleMessage = require('./message');
 const handleTopic = require('./topic');
 const handleNotice = require('./notice');
+
+const removeEmptyChannel =
+    require('./remove-empty-channel');
 
 module.exports = function setupEvents(connection) {
     const manager = connection;
@@ -54,7 +58,7 @@ module.exports = function setupEvents(connection) {
         }
     );
 
-        events.on(
+    events.on(
         'channel:kicked',
         ({ client, kicker, channel, reason }) => {
             handleKick(
@@ -70,6 +74,7 @@ module.exports = function setupEvents(connection) {
     events.on(
         'client:quit',
         ({ client, reason }) => {
+            // Levitä QUIT ensin muille palvelimille.
             handleQuit(manager, client, reason);
 
             const serverId = manager.serverId;
@@ -82,15 +87,30 @@ module.exports = function setupEvents(connection) {
             const networkManager =
                 manager.networkManager;
 
+            if (!networkManager) {
+                return;
+            }
+
             const remoteClient =
                 networkManager.getClient(
                     serverId,
                     clientId
                 );
 
+            // Kerää kanavat ennen jäsenyyksien poistamista.
+            const affectedChannels = [];
+
             if (remoteClient) {
-                for (const [channelName, channel] of networkManager.channels) {
-                    if (channel.clients.has(remoteClient)) {
+                for (
+                    const [channelName, channel]
+                    of networkManager.channels
+                ) {
+                    if (
+                        channel.clients instanceof Set &&
+                        channel.clients.has(remoteClient)
+                    ) {
+                        affectedChannels.push(channelName);
+
                         networkManager.removeClientFromChannel(
                             channelName,
                             remoteClient
@@ -99,6 +119,7 @@ module.exports = function setupEvents(connection) {
                 }
             }
 
+            // Säilytä nykyinen asiakkaan poistologiikka.
             networkManager.removeClient(
                 serverId,
                 clientId
@@ -108,6 +129,15 @@ module.exports = function setupEvents(connection) {
                 serverId,
                 clientId
             );
+
+            // Tarkista tyhjentyneet kanavat vasta jäsenyyksien
+            // ja asiakkaan poistamisen jälkeen.
+            for (const channelName of affectedChannels) {
+                removeEmptyChannel(
+                    manager,
+                    channelName
+                );
+            }
         }
     );
 
