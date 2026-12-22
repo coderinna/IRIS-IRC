@@ -3,8 +3,6 @@
 const {
     decodeServer
 } = require('../../messages/server');
-const authorizeServer =
-    require('../../security/authorization/authorize-server');
 const validateServerIdentity =
     require('../../security/validation/validate-server-identity');
 const validateServerIntroduction =
@@ -29,11 +27,12 @@ if (
         );
     }
 
-    const introductionCheck = validateServerIntroduction({
-        server,
-        trustRegistry: connection.trustRegistry,
-        serverPolicy: connection.serverPolicy
-    });
+const introductionCheck = validateServerIntroduction({
+    server,
+    trustRegistry: connection.trustRegistry,
+    networkPolicy: connection.networkPolicy,
+    serverPolicy: connection.serverPolicy
+});
 
     if (!introductionCheck.valid) {
         throw new Error(

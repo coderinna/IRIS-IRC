@@ -103,6 +103,7 @@ class TestSocket extends EventEmitter {
     end() {
         this.destroy();
     }
+    
 }
 
 /*
@@ -148,8 +149,12 @@ const networkManager = {
         return [];
     },
 
+    getServers() {
+        return [remoteServer];
+    },
+
     removeClientsByConnection(connection) {
-        return 0;
+        return [];
     },
 
     getServer(serverId) {

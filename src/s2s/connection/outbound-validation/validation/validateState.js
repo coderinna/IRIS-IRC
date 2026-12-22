@@ -1,7 +1,7 @@
 
 const {
   ALLOWED_STATES
-} = require('../../allowed-states.js.js');
+} = require('../../allowed-states.js');
 
 function validateState(
     connection,

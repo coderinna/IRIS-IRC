@@ -112,17 +112,16 @@ S2S Reliability varmistaa palvelinten välisen viestinvälityksen luotettavuuden
 
 ---
 
-## 12 Authentication & Authorization 🟡
+## 12 Authentication & Authorization 
 
+### 12.1 S2S Security 
 
-### 12.1 S2S Security 🟡
-
-- 🟡 Keskitetty palvelinoikeuksien tarkistus.
-- 🟡 introduce-operaatioiden valtuutus.
-- 🟡 route-operaatioiden valtuutus.
-- 🟡 sync-operaatioiden valtuutus.
+- 🟢 Keskitetty palvelinoikeuksien tarkistus.
+- 🟢 introduce-operaatioiden valtuutus.
+- 🟢 route-operaatioiden valtuutus.
+- 🟢 sync-operaatioiden valtuutus.
 - 🟡 Jokaisen S2S-kehystyypin lähettäjän ja oikeuksien validointi.
-- 🟡 Luvattomien palvelinoperaatioiden hylkääminen.
+- 🟢 Luvattomien palvelinoperaatioiden hylkääminen.
 
 ### 3.3 IRC Client Authentication 🔴
 
