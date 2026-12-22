@@ -1,9 +1,14 @@
 
+# Environment and secrets
 .env
 .env.*
 !.env.example
 
-    node_modules/
-        package-lock.json
+# Dependencies
+node_modules/
 
+# Local TLS certificates and private keys
 certs/
+
+# Runtime account data
+data/
