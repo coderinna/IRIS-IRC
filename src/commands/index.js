@@ -9,6 +9,7 @@ const handleUser = require('./user');
 const handlePing = require('./ping');
 const handleJoin = require('./join');
 const handlePart = require('./part');
+const handleAuth = require('./auth');
 const handlePrivmsg = require('./privmsg');
 const handleQuit = require('./quit');
 const handleMode = require('./mode');
@@ -21,6 +22,7 @@ const handleMe = require('./me');
 const commands = {
     STATS: handleStats,
     CAP: handleCap,
+    AUTH: handleAuth,
     NICK: handleNick,
     USER: handleUser,
     PING: handlePing,

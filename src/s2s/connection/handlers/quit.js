@@ -1,5 +1,5 @@
 
-// src/s2s/connection/handlers/quit.js
+'use strict';
 
 const crypto = require('crypto');
 
@@ -7,6 +7,9 @@ const {
     decodeQuit,
     encodeQuit
 } = require('../../messages/quit');
+
+const removeEmptyChannel =
+    require('../../manager/handlers/remove-empty-channel');
 
 module.exports = function handleQuit(
     connection,
@@ -64,12 +67,15 @@ module.exports = function handleQuit(
 
         const channels = [...networkManager.getChannels()];
         const localClients = new Set();
+        const affectedChannels = [];
 
-        // Collect local recipients before removing channel memberships.
+        // Collect local recipients and affected channels before removal.
         for (const channel of channels) {
             if (!channel.clients.has(client)) {
                 continue;
             }
+
+            affectedChannels.push(channel.name);
 
             const localChannel = manager
                 .getLocalChannels()
@@ -160,6 +166,15 @@ module.exports = function handleQuit(
                     error.message
                 );
             }
+        }
+
+        // Remove channels that became empty after QUIT.
+        // Only the owning server will originate CHANNEL_REMOVE.
+        for (const channelName of affectedChannels) {
+            removeEmptyChannel(
+                manager,
+                channelName
+            );
         }
 
         console.log(

@@ -13,7 +13,8 @@ function createCommandRouter({
     deleteChannel,
     getClientByNick,
     getRemoteClientByNick,
-    removeClient
+    removeClient,
+    authService
 }) {
     return function routeCommand(client, parsed) {
             if (!parsed) {
@@ -34,6 +35,16 @@ function createCommandRouter({
         }
 
         switch (command) {
+            case 'AUTH':
+                handler(
+                    client,
+                    params,
+                    trailing,
+                    authService,
+                    serverName
+                );
+                break;
+
             case 'CAP':
                 handler(
                     client,

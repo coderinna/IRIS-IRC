@@ -5,11 +5,6 @@ function handleUser(
     trailing,
     registerClient
 ) {
-    console.log('[USER]', {
-        username,
-        params,
-        trailing
-    });
 
     if (!username) {
         return;

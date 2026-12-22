@@ -17,14 +17,23 @@ class AuthService {
             );
         }
 
+        if (!Number.isInteger(maxAttempts) || maxAttempts < 1) {
+            throw new TypeError('maxAttempts must be a positive integer');
+        }
+
         this.accountStore = accountStore;
         this.passwordService = passwordService;
         this.maxAttempts = maxAttempts;
         this.attempts = new WeakMap();
+        this.dummyHashPromise = null;
     }
 
     async authenticate(client, username, password) {
-        if (!client || !client.socket) {
+        if (
+            !client ||
+            !client.socket ||
+            !client.auth
+        ) {
             return this.failure();
         }
 
@@ -47,8 +56,11 @@ class AuthService {
 
         this.attempts.set(client, attemptCount + 1);
 
+        client.auth.state = Client.AUTH_STATES.AUTHENTICATING;
+
         try {
-        const account = this.accountStore.getCredentialsByUsername(username);
+            const account =
+                this.accountStore.getCredentialsByUsername(username);
 
             const passwordHash = account
                 ? account.passwordHash
@@ -59,7 +71,15 @@ class AuthService {
                 password
             );
 
+            if (
+                client.socket.destroyed ||
+                client.auth.state !== Client.AUTH_STATES.AUTHENTICATING
+            ) {
+                return this.failure();
+            }
+
             if (!account || !valid) {
+                client.auth.state = Client.AUTH_STATES.UNAUTHENTICATED;
                 return this.failure();
             }
 
@@ -75,6 +95,12 @@ class AuthService {
                 }
             };
         } catch {
+            if (
+                client.auth.state === Client.AUTH_STATES.AUTHENTICATING
+            ) {
+                client.auth.state = Client.AUTH_STATES.UNAUTHENTICATED;
+            }
+
             return this.failure();
         }
     }

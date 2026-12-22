@@ -59,17 +59,13 @@ class Client {
         return this.serverId === serverId;
     }
 
-    send(message) {
-        console.log(
-            `[IRC SEND] ${this.nick}: ${JSON.stringify(message)}`
-        );
-
-        const result = this.socket.write(message + '\r\n');
-
-        console.log(
-            `[IRC SEND] socket.write result=${result}`
-        );
+send(message) {
+    if (this.socket.destroyed) {
+        return false;
     }
+
+    return this.socket.write(message + '\r\n');
+}
 
     addChannel(channel) {
         this.channels.add(channel);

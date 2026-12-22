@@ -4,7 +4,7 @@
 
 ### 10.3 Channel Lifecycle 🟡
 
-- 🟡 QUIT – Viimeisen paikallisen jäsenen poistumisen jälkeinen kanavan poisto.
+- 🟢 QUIT – Viimeisen paikallisen jäsenen poistumisen jälkeinen kanavan poisto.
 - 🟡 S2S disconnect – Etäasiakkaiden poistamisen jälkeinen tyhjän kanavan siivous.
 - 🟡 CHANNEL_REMOVE – Kanavan poistamisen välitys kaikille palvelimille.
 - 🟡 A–B–C TCP E2E – Kolmen palvelimen todellinen TCP-integraatiotesti.
@@ -114,17 +114,31 @@ S2S Reliability varmistaa palvelinten välisen viestinvälityksen luotettavuuden
 
 ## 12 Authentication & Authorization 
 
-### 3.3 IRC Client Authentication 🔴
+### 12.3 IRC Client Authentication 
 
-- 🔴 IRC PASS / IRIS AUTH -komentojen käsittely.
-- 🔴 Käyttäjätilien hallinta.
-- 🔴 Salasanojen turvallinen tallennus.
-- 🔴 Tunnistautumistilan hallinta.
-- 🔴 Rekisteröitymisen ja tunnistautumisen oikea järjestys.
-- 🔴 Virheellisten tunnistetietojen hylkääminen.
-- 🔴 Vieraskäytön palvelinasetukset.
+- 🟡 IRC PASS / IRIS AUTH -komentojen käsittely.
+  - IRIS AUTH -komento toteutettu ja kytketty komentoreitittimeen.
+  - PASS ei kuulu sovittuun käyttäjäautentikoinnin toteutukseen.
+- 🟢 Käyttäjätilien hallinta.
+  - AccountStore toteutettu.
+  - Ylläpitäjän luoma käyttäjätili testattu onnistuneesti.
+- 🟢 Salasanojen turvallinen tallennus.
+  - Argon2id-tiivistys toteutettu.
+  - Salasanojen validointi ja tallennuksen käyttöoikeudet huomioitu.
+- 🟢 Tunnistautumistilan hallinta.
+  - UNAUTHENTICATED, AUTHENTICATING, AUTHENTICATED ja GUEST toteutettu.
+- 🟡 Rekisteröitymisen ja tunnistautumisen oikea järjestys.
+  - AUTH-tilan tarkistukset ja NICK/USER-vaatimukset toteutettu.
+  - Komentojen järjestys on vielä varmistettava oikealla verkkoyhteydellä.
+- 🟢 Virheellisten tunnistetietojen hylkääminen.
+  - AuthService-testit kattavat virheelliset tunnistetiedot ja yleisen virheilmoituksen.
+- 🟡 Vieraskäytön palvelinasetukset.
+  - Vierasrekisteröityminen toimii oletusmallissa.
+  - Erillisen palvelinasetuksen toiminta on vielä varmistettava.
 - 🔴 Tavallisten IRC-clienttien yhteensopivuustestit.
 - 🔴 IRIS Authentication Protocol -testit.
+
+next: TLS-yhteyden AUTH-kirjautuminen, NICK/USER-rekisteröityminen kirjautumisen jälkeen, tavallisen TCP-vierasrekisteröitymisen varmistaminen sekä oikeiden IRC-clienttien yhteensopivuustestit.
 
                     IRC CLIENT CONNECT
                             |
@@ -151,7 +165,7 @@ IRIS-yhteensopiva client	Voi tunnistautua omalla AUTH-protokollalla
 Käyttäjätilien luonti	Palvelimen ylläpidon kautta
 Tunnistautumisen pakottaminen	Palvelinasetuksella myöhemmin käyttöön otettavissa
 
-### 3.4 IRC Operator Authentication (OPER) 🔴
+### 12.4 IRC Operator Authentication (OPER) 🔴
 
 - 🔴 OPER-komennon toteutus.
 - 🔴 Operaattoritunnistetietojen hallinta.
@@ -160,7 +174,7 @@ Tunnistautumisen pakottaminen	Palvelinasetuksella myöhemmin käyttöön otettav
 - 🔴 Operaattorioikeuksien myöntäminen ja poistaminen.
 - 🔴 Operaattorioikeuksien tarkistus komentojen yhteydessä.
 
-### 3.5 User & Channel Authorization 🟡
+### 12.5 User & Channel Authorization 🟡
 
 - 🟡 IRC-käyttäjien yleisten oikeuksien tarkistus.
 - 🟢 IRC operator -oikeuksien tarkistus.
@@ -179,18 +193,28 @@ Tunnistautumisen pakottaminen	Palvelinasetuksella myöhemmin käyttöön otettav
 ### 4.1 TLS
 
 - 🟡 IRC-clientien TLS-yhteydet.
+TLS-palvelin portissa 6697 toteutettu. Manuaalinen yhteystesti ja IRC-rekisteröinti PASS.
 - 🟡 S2S-yhteyksien TLS-suojaus.
+S2S-politiikassa requireTLS ja yhteyden TLS-tilan välitys ovat olemassa. Kokonaisvaltainen todentaminen puuttuu.
 - 🟡 TLS-vaatimusten tarkistus yhteyden muodostuksessa.
-- 🟡 Sertifikaattien validointi.
+S2S-valtuutus tarkistaa TLS-vaatimuksen (NETWORK_REQUIRES_TLS, LOCAL_POLICY_REQUIRES_TLS). IRC-clientien pakollisen TLS:n politiikka on vielä rajallinen.
+- 🟡 Sertifikaattien validointi
+RC-palvelin lataa sertifikaatin ja avaimen. Varsinaisen sertifikaattien validointipolitiikan kattavasta testauksesta ei ole näyttöä.
 - 🟡 Suojaamattomien yhteyksien käytännöt.
+IRC TCP 6667 on edelleen käytössä TLS-portin rinnalla. S2S:n requireTLS-politiikka on olemassa, mutta käytäntöjen kattavuus on varmistettava.
 
 ### 4.2 Certificate Management
 
 - 🟡 Sertifikaattien luonti.
+Sertifikaattien generoinnista ei ole vahvistettua automaattista toteutusnäyttöä.
 - 🟡 Sertifikaattien uusinta.
+	Automaattista tai hallittua uusintaprosessia ei ole vahvistettu.
 - 🟡 Sertifikaattien peruutus.
+	Peruutusmekanismia ja sen vaikutusta aktiivisiin yhteyksiin ei ole todennettu.
 - 🟡 Sertifikaattien elinkaaren hallinta.
+	Luonti-, uusinta-, voimassaolo- ja peruutusprosessia ei ole osoitettu kokonaisuutena.
 - 🟡 Virheellisten ja vanhentuneiden sertifikaattien hylkääminen.
+TLS:n sertifikaattilataus on olemassa, mutta validoinnin kattavasta testinäytöstä ei ole tietoa.
 
 ### 4.3 Credential & Key Management
 
@@ -200,6 +224,7 @@ Tunnistautumisen pakottaminen	Palvelinasetuksella myöhemmin käyttöön otettav
 - 🔴 Vanhojen avainten mitätöinti.
 - 🔴 Nonce- ja istuntokohtainen tunnistus erillisenä mekanismina.
 - 🟡 Tunnistetietojen turvallinen käsittely yhteyksissä.
+	AUTH-toteutuksessa on Argon2id, TLS-vaatimus, geneeriset virheilmoitukset ja yritysrajoitus. Kokonaisvaltainen yhteystason todentaminen on kesken.
 
 ### 4.4 Connection Protection & Logging
 
