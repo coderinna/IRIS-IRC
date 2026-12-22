@@ -425,10 +425,26 @@ Tulos:
 
 ## 12. Authentication & Authorization 🟡
 
-### 12.1. S2S Security 🟡
+### 12.1 S2S Security 
+Kestääkö IRIS myös oikean hajautetun IRC-verkon häiriöitä ja hyökkäystilanteita
 
-Rakennettu on paljon enemmän kuin pelkän IRC-palvelinten välisen kirjautumisen.
-Nyt testataan, kestääkö IRIS myös oikean hajautetun IRC-verkon häiriöitä ja hyökkäystilanteita.
+Toteutettu:
+-  Keskitetty palvelinoikeuksien tarkistus.
+-  introduce-operaatioiden valtuutus.
+-  route-operaatioiden valtuutus.
+-  sync-operaatioiden valtuutus.
+-  Kokonaisvaltainen S2S frame-type authorization -kattavuus on nyt todennettu
+-  Luvattomien palvelinoperaatioiden hylkääminen.
+
+Tulos:
+- IRIS-IRC:n S2S-palvelinoikeuksien keskitetty valtuutus on toteutettu.
+- introduce-, route- ja sync-operaatiot tarkistetaan palvelimen luottamustietojen ja paikallisten verkkopolitiikkojen perusteella.
+- Luvattomat operaatiot hylätään.
+- aktiivisen palvelinluottamuksen peruutus ja yhteyden purkaminen on testattu.
+
+Tämä ei vielä yksin osoita koko hajautetun IRC-verkon kestävyyttä kaikkia verkkohäiriöitä ja hyökkäystilanteita vastaan; siihen tarvitaan myös erillinen integraatio- ja häiriönsietotestaus.
+
+### 12.2 IRC Client Authentication 🔴
 
 Toteutettu
 1. Palvelinten tunnistaminen ja autentikointi

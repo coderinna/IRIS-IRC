@@ -15,15 +15,22 @@ module.exports = function authorizeAction({
         };
     }
 
-    // Kättely- ja yhteydenhallintakehykset eivät
-    // kuulu normaaliin toimintovaltuutukseen.
-    if (CONTROL_FRAMES.has(frameType)) {
-        return {
-            authorized: true,
-            skipped: true,
-            reason: 'CONTROL_FRAME'
-        };
-    }
+// Kättely- ja yhteydenhallintakehykset ohittavat
+// normaalin toimintovaltuutuksen.
+// CONNECTED-tilan SERVER-esittely valtuutetaan erikseen.
+if (
+    CONTROL_FRAMES.has(frameType) &&
+    !(
+        frameType === 0x03 &&
+        connection.state === STATES.CONNECTED
+    )
+) {
+    return {
+        authorized: true,
+        skipped: true,
+        reason: 'CONTROL_FRAME'
+    };
+}
 
     if (connection.state !== STATES.CONNECTED) {
         return {

@@ -114,25 +114,42 @@ S2S Reliability varmistaa palvelinten välisen viestinvälityksen luotettavuuden
 
 ## 12 Authentication & Authorization 
 
-### 12.1 S2S Security 
-
-- 🟢 Keskitetty palvelinoikeuksien tarkistus.
-- 🟢 introduce-operaatioiden valtuutus.
-- 🟢 route-operaatioiden valtuutus.
-- 🟢 sync-operaatioiden valtuutus.
-- 🟡 Jokaisen S2S-kehystyypin lähettäjän ja oikeuksien validointi.
-- 🟢 Luvattomien palvelinoperaatioiden hylkääminen.
-
 ### 3.3 IRC Client Authentication 🔴
 
-- 🔴 IRC PASS -komennon käsittely.
-- 🔴 Käyttäjän tunnistautumistilan hallinta.
-- 🔴 Salasanojen turvallinen tallennus ja vertailu.
-- 🔴 Virheellisten tunnistetietojen hylkääminen.
+- 🔴 IRC PASS / IRIS AUTH -komentojen käsittely.
+- 🔴 Käyttäjätilien hallinta.
+- 🔴 Salasanojen turvallinen tallennus.
+- 🔴 Tunnistautumistilan hallinta.
 - 🔴 Rekisteröitymisen ja tunnistautumisen oikea järjestys.
-- 🔴 Tunnistautumisen virhetilanteiden käsittely.
-- 🔴 IRC-client-yhteensopivuuden testaus.
-- 🔴 Mahdollinen SASL-tuki erillisenä laajennuksena.
+- 🔴 Virheellisten tunnistetietojen hylkääminen.
+- 🔴 Vieraskäytön palvelinasetukset.
+- 🔴 Tavallisten IRC-clienttien yhteensopivuustestit.
+- 🔴 IRIS Authentication Protocol -testit.
+
+                    IRC CLIENT CONNECT
+                            |
+                       NICK + USER
+                            |
+                 +----------+----------+
+                 |                     |
+           Tavallinen client     IRIS-yhteensopiva
+                 |                     |
+              GUEST               AUTH LOGIN
+                 |                     |
+                 |                AUTHENTICATED
+                 |                     |
+                 +----------+----------+
+                            |
+                       REGISTERED
+                            |
+                       IRC NETWORK
+
+ Vieraskäyttö	Sallittu
+Käyttäjätilit	Valinnainen kirjautuminen
+Tavallinen IRC-client	NICK + USER toimii kuten ennen
+IRIS-yhteensopiva client	Voi tunnistautua omalla AUTH-protokollalla
+Käyttäjätilien luonti	Palvelimen ylläpidon kautta
+Tunnistautumisen pakottaminen	Palvelinasetuksella myöhemmin käyttöön otettavissa
 
 ### 3.4 IRC Operator Authentication (OPER) 🔴
 
