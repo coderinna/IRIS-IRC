@@ -1,14 +1,11 @@
 
 // node server.js - nodemon server.js
-
-const net = require('net');
-const tls = require('tls');
-const fs = require('fs');
-
+const {
+    createClientConnectionHandler,
+    createIrcServers
+} = require('./src/client/irc-server');
 const config = require('./config/config');
 const Core = require('./src/core');
-const Client = require('./src/client/client');
-const { parseLine } = require('./src/utilities/parser.js');
 const events = require('./src/events');
 const connectS2S = require('./src/s2s/connector/connect.js');
 const { createCommandRouter } = require('./src/commands/router');
@@ -157,106 +154,45 @@ const routeCommand = createCommandRouter({
 // SHARED IRC CLIENT CONNECTION HANDLER
 // --------------------------------------------------
 
-function handleClientConnection(socket) {
-    const client = new Client(
-        socket,
-        core,
-        events,
-        S2S_SERVER_ID
-    );
+const handleClientConnection = createClientConnectionHandler({
+    core,
+    events,
+    serverId: S2S_SERVER_ID,
+    routeCommand
+});
 
-    socket.setNoDelay(true);
+// --------------------------------------------------
+// IRC TCP AND TLS SERVERS
+// --------------------------------------------------
 
-    socket.on('data', data => {
-        console.log(
-            '🔥 [IRC] RAW:',
-            JSON.stringify(data.toString())
+const {
+    tcpServer: server,
+    tlsServer
+} = createIrcServers({
+    host: HOST,
+    port: PORT,
+    tlsHost: TLS_HOST,
+    tlsPort: TLS_PORT,
+    certPath: TLS_CERT_PATH,
+    keyPath: TLS_KEY_PATH,
+    onConnection: handleClientConnection
+});
+
+if (tlsServer) {
+    tlsServer.on('tlsClientError', error => {
+        console.error(
+            '[IRC TLS] Handshake error:',
+            error.message
         );
-
-        const lines = data.toString().split(/\r?\n/);
-
-        for (const line of lines) {
-            if (!line) continue;
-
-            try {
-                const parsed = parseLine(line);
-
-                if (!parsed) continue;
-
-                routeCommand(client, parsed);
-
-            } catch (error) {
-                console.error(
-                    '[IRC] Command error:',
-                    error.message
-                );
-            }
-        }
     });
 
-    socket.on('error', error => {
+    tlsServer.on('error', error => {
         console.error(
-            '[IRC] Client socket error:',
+            '[IRC TLS] Server error:',
             error.message
         );
     });
 }
-
-// --------------------------------------------------
-// STANDARD IRC TCP SERVER - PORT 6667
-// --------------------------------------------------
-
-const server = net.createServer(handleClientConnection);
-
-// --------------------------------------------------
-// IRC TLS SERVER - PORT 6697
-// --------------------------------------------------
-
-let tlsServer = null;
-
-if (TLS_CERT_PATH && TLS_KEY_PATH) {
-    try {
-        const tlsOptions = {
-            cert: fs.readFileSync(TLS_CERT_PATH),
-            key: fs.readFileSync(TLS_KEY_PATH),
-            minVersion: 'TLSv1.2'
-        };
-
-        tlsServer = tls.createServer(
-            tlsOptions,
-            handleClientConnection
-        );
-
-        tlsServer.on('tlsClientError', error => {
-            console.error(
-                '[IRC TLS] Handshake error:',
-                error.message
-            );
-        });
-
-        tlsServer.on('error', error => {
-            console.error(
-                '[IRC TLS] Server error:',
-                error.message
-            );
-        });
-
-    } catch (error) {
-        console.error(
-            '[IRC TLS] Failed to load TLS certificate:',
-            error.message
-        );
-
-        process.exit(1);
-    }
-} else if (TLS_CERT_PATH || TLS_KEY_PATH) {
-    console.error(
-        '[IRC TLS] Both TLS_CERT_PATH and TLS_KEY_PATH are required.'
-    );
-
-    process.exit(1);
-}
-
 // --------------------------------------------------
 // START IRC TCP SERVER
 // --------------------------------------------------
