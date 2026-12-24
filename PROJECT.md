@@ -388,11 +388,15 @@ Toteutettu:
 - +t-oikeuksien tarkistus
 - Tyhjän topicin käsittely eli topicin poistaminen
 - ACK-seuranta
+- TOPIC-muutosten monipalvelinsynkronointi.
+- Remote TOPIC -päivitysten käsittely.
+- TOPIC-oikeuksien validointi eri palvelimilla.
+- TOPIC-tilan palautuminen CHANNEL_STATE-synkronoinnissa.
 
 Tulos:
 - TOPIC-tila välittyy palvelinten välillä.
 - Topic-muutokset päivittyvät vastaanottaville palvelimille ja näkyvät paikallisille käyttäjille.
-- Topicin asettaminen, muuttaminen ja poistaminen on toteutettu.
+- Topicin asettaminen, oikeuksien tarkistus, muuttaminen ja poistaminen on toteutettu.
 
 ### 10.6. CHANNEL ROUTING STATE 🟡
 

@@ -9,15 +9,8 @@
 - 🟡 KICK-oikeuksien tarkistus paikallisessa ja remote-käsittelyssä.
 - 🟡 KICK-välitys kolmen palvelimen TCP-verkossa.
 - 🟡 KICK-tilanteen vaikutus kanavan elinkaareen.
-
 **Huomio:** Nykyinen KICK-testi ei vielä läpäise monipalvelinympäristössä testiä
 
-### 10.5 TOPIC 🟡
-
-- 🟡 TOPIC-muutosten monipalvelinsynkronointi.
-- 🟡 Remote TOPIC -päivitysten käsittely.
-- 🟡 TOPIC-oikeuksien validointi eri palvelimilla.
-- 🟡 TOPIC-tilan palautuminen CHANNEL_STATE-synkronoinnissa.
 
 ### 10.4 Channel Modes 🟡
 
