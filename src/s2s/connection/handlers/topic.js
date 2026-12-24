@@ -45,14 +45,17 @@ module.exports = function handleTopic(connection, frame) {
             );
         }
 
-        if (
-            channel.hasMode('t') &&
-            !channel.isOperator(client)
-        ) {
-            throw new Error(
-                `Client ${client.nick} cannot change topic: ${topic.channel}`
-            );
-        }
+if (
+    channel.hasMode('t') &&
+    !channel.isOperator(client)
+) {
+    console.warn(
+        `[IRIS] TOPIC rejected: ${client.nick} ` +
+        `is not an operator on ${topic.channel}`
+    );
+
+    return false;
+}
 
         channel.setTopic(topic.topic);
 

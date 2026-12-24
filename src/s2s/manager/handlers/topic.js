@@ -1,4 +1,5 @@
-// src/s2s/manager/handlers/topic.js
+
+'use strict';
 
 const crypto = require('crypto');
 
@@ -12,15 +13,17 @@ module.exports = function handleTopic(
     channel,
     topic
 ) {
-    if (
-        !client ||
-        !client.id ||
-        !channel ||
-        topic === undefined ||
-        topic === null
-    ) {
-        return;
-    }
+const clientId = client?.clientId || client?.id;
+
+if (
+    !client ||
+    !clientId ||
+    !channel ||
+    topic === undefined ||
+    topic === null
+) {
+    return;
+}
 
     for (const connection of manager.connections) {
         if (connection.state !== 'connected') {
@@ -29,12 +32,11 @@ module.exports = function handleTopic(
 
         try {
             const messageId = crypto.randomBytes(16);
-
             const sequence = connection.nextSendSequence();
 
             const frame = encodeTopic(
                 {
-                    clientId: client.id,
+                    clientId,
                     channel: channel.name,
                     topic,
                     serverId: manager.serverId
@@ -46,7 +48,8 @@ module.exports = function handleTopic(
             connection.sendTrackedFrame(frame, messageId);
 
             console.log(
-                `[IRIS] → TOPIC ${channel.name} via ${connection.remote.serverId}`
+                `[IRIS] → TOPIC ${channel.name} ` +
+                `via ${connection.remote.serverId}`
             );
 
         } catch (error) {
