@@ -405,7 +405,7 @@ async function runWorker() {
 
      
         return {
-            serverId,
+            serverId,channelExists: Boolean(remoteChannel),
 
             connectedPeers: [...manager.connections]
                 .filter(connection =>
@@ -483,6 +483,27 @@ async function runWorker() {
             let result;
 
             switch (command) {
+                case 'disconnect-peer': {
+    const connection = findConnection(
+        message.remoteServerId
+    );
+
+    if (!connection) {
+        throw new Error(
+            `No active connection to ${message.remoteServerId}`
+        );
+    }
+
+    connection.destroy();
+
+    await waitUntil(
+        () => ![...manager.connections].includes(connection),
+        `S2S connection to ${message.remoteServerId} closed`
+    );
+
+    result = true;
+    break;
+}
                 case 'connect':
                     result = await connectTo(
                         message.port,
@@ -801,6 +822,81 @@ async function main() {
         }
 
         pass('All S2S connections remained operational');
+
+        // ========================================================
+// S2S DISCONNECT: iris-02 <-> iris-03
+// ========================================================
+
+await rpc(workers.get('iris-02'), 'disconnect-peer', {
+    remoteServerId: 'iris-03'
+});
+
+pass('S2S connection iris-02 <-> iris-03 disconnected');
+
+await waitUntil(async () => {
+    const snapshots = await Promise.all([
+        rpc(workers.get('iris-01'), 'snapshot'),
+        rpc(workers.get('iris-02'), 'snapshot')
+    ]);
+
+    return snapshots.every(snapshot => {
+        const nipukka = snapshot.registeredClients.find(
+            client =>
+                client.serverId === 'iris-03' &&
+                client.clientId === 'nipukka-id'
+        );
+
+        return (
+            nipukka?.present === false &&
+            !snapshot.members.some(
+                member => member.clientId === 'nipukka-id'
+            )
+        );
+    });
+}, 'Disconnected client removed from iris-01 and iris-02');
+
+const [snapshotA, snapshotB] = await Promise.all([
+    rpc(workers.get('iris-01'), 'snapshot'),
+    rpc(workers.get('iris-02'), 'snapshot')
+]);
+
+assert.ok(
+    snapshotA.connectedPeers.includes('iris-02'),
+    'iris-01 must retain its connection to iris-02'
+);
+
+assert.ok(
+    snapshotB.connectedPeers.includes('iris-01'),
+    'iris-02 must retain its connection to iris-01'
+);
+
+assert.ok(
+    !snapshotB.connectedPeers.includes('iris-03'),
+    'iris-02 must lose its connection to iris-03'
+);
+
+pass('Disconnected client removed from both remaining servers');
+pass('iris-01 <-> iris-02 connection remained operational');
+
+// ========================================================
+// CHANNEL LIFECYCLE AFTER DISCONNECT
+// ========================================================
+
+// iris-01 is the channel owner.
+// After iris-03 disconnects, only iris-01's local client remains.
+await rpc(workers.get('iris-01'), 'quit');
+
+await waitUntil(async () => {
+    const [a, b] = await Promise.all([
+        rpc(workers.get('iris-01'), 'snapshot'),
+        rpc(workers.get('iris-02'), 'snapshot')
+    ]);
+
+    return !a.channelExists && !b.channelExists;
+}, 'Owner removes empty channel and propagates CHANNEL_REMOVE');
+
+pass('Empty channel removed from iris-01 and iris-02');
+pass('S2S DISCONNECT TCP INTEGRATION: ALL PASS');
 
         log('THREE-SERVER QUIT TCP INTEGRATION: ALL PASS');
 
