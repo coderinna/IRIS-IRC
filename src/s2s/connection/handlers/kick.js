@@ -1,3 +1,6 @@
+
+'use strict';
+
 // src/s2s/connection/handlers/kick.js
 
 const crypto = require('crypto');
@@ -7,10 +10,7 @@ const {
     encodeKick
 } = require('../../messages/kick');
 
-module.exports = function handleKick(
-    connection,
-    frame
-) {
+module.exports = function handleKick(connection, frame) {
     try {
         const kick = decodeKick(frame.payload);
 
@@ -29,7 +29,14 @@ module.exports = function handleKick(
         const manager = connection.manager;
         const networkManager = manager.networkManager;
 
-        // Tunnista KICKin alkuperäinen suorittaja.
+        console.log('[KICK TRACE] RECEIVED', {
+            local: manager.serverId,
+            incoming: connection.remote.serverId,
+            kicker: `${kick.kickerServerId}:${kick.kickerClientId}`,
+            target: `${kick.targetServerId}:${kick.targetClientId}`
+        });
+
+        // Resolve the original KICK operator.
         const kicker = networkManager.getClient(
             kick.kickerServerId,
             kick.kickerClientId
@@ -47,13 +54,16 @@ module.exports = function handleKick(
             );
         }
 
+        // The operator must have arrived through this incoming hop.
+        // In a multi-hop network, the original server is not necessarily
+        // the directly connected peer.
         if (kicker.connection !== connection) {
             throw new Error(
                 'KICK operator does not belong to this connection'
             );
         }
 
-        // Tunnista KICKin kohde.
+        // Resolve the KICK target.
         const target = networkManager.getClient(
             kick.targetServerId,
             kick.targetClientId
@@ -78,9 +88,8 @@ module.exports = function handleKick(
             throw new Error('KICK operator cannot kick itself');
         }
 
-        const channel = networkManager.getChannel(
-            kick.channel
-        );
+        // Resolve the network channel.
+        const channel = networkManager.getChannel(kick.channel);
 
         if (!channel) {
             throw new Error(
@@ -106,11 +115,12 @@ module.exports = function handleKick(
             );
         }
 
-        // Ilmoita paikallisille jäsenille ennen jäsenyyden poistoa.
+        // Find the local channel, if this server has one.
         const localChannel = manager
             .getLocalChannels()
             .find(item => item.name === kick.channel);
 
+        // Notify local channel members before removing the target.
         if (localChannel) {
             const nick = kicker.nick || '*';
             const user = kicker.user || '*';
@@ -126,38 +136,39 @@ module.exports = function handleKick(
             }
         }
 
-// Paikallinen Channel voi sisältää eri Client-olion kuin
-// NetworkManager. Etsi jäsen yksilöllisillä tunnisteilla.
-if (
-    localChannel &&
-    kick.targetServerId === manager.serverId
-) {
-    const targetClientId = target.clientId || target.id;
+        // Remove the target from the local Channel.
+        // The local Channel may hold a different Client object
+        // from the NetworkManager registry.
+        if (
+            localChannel &&
+            kick.targetServerId === manager.serverId
+        ) {
+            const targetClientId = target.clientId || target.id;
 
-    const localTarget = [...localChannel.clients].find(
-        member =>
-            member.serverId === target.serverId &&
-            (member.clientId || member.id) === targetClientId
-    );
+            const localTarget = [...localChannel.clients].find(
+                member =>
+                    member.serverId === target.serverId &&
+                    (member.clientId || member.id) === targetClientId
+            );
 
-    if (localTarget) {
-        localChannel.removeClient(localTarget);
-        localChannel.removeOperator(localTarget);
-        localChannel.removeVoice(localTarget);
-    }
-}
+            if (localTarget) {
+                localChannel.removeClient(localTarget);
+                localChannel.removeOperator(localTarget);
+                localChannel.removeVoice(localTarget);
+            }
+        }
 
-// Poista kohteen jäsenyys verkkokanavasta ja siihen liittyvät oikeudet.
-networkManager.removeClientFromChannel(
-    kick.channel,
-    target
-);
+        // Remove the target from the network channel.
+        networkManager.removeClientFromChannel(
+            kick.channel,
+            target
+        );
 
-        // Säilytä alkuperäinen messageId deduplikointia varten.
+        // Preserve the original message ID for deduplication.
         const messageId =
             frame.messageId || crypto.randomBytes(16);
 
-        // Välitä KICK muille palvelimille paitsi lähettäjälle.
+        // Forward the KICK to all connected peers except the sender.
         for (const nextConnection of manager.connections) {
             if (nextConnection === connection) {
                 continue;

@@ -64,6 +64,16 @@ module.exports = function handleKick(
                 reason
             }, messageId, sequence);
 
+            console.log('[KICK TRACE] ORIGIN SEND', {
+    local: manager.serverId,
+    kickerServerId,
+    targetServerId,
+    connections: [...manager.connections].map(c => ({
+        remote: c.remote?.serverId,
+        state: c.state
+    }))
+});
+
             connection.sendTrackedFrame(
                 frame,
                 messageId

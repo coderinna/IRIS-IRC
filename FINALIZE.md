@@ -9,8 +9,7 @@
 - 🟡 KICK-oikeuksien tarkistus paikallisessa ja remote-käsittelyssä.
 - 🟡 KICK-välitys kolmen palvelimen TCP-verkossa.
 - 🟡 KICK-tilanteen vaikutus kanavan elinkaareen.
-**Huomio:** Nykyinen KICK-testi ei vielä läpäise monipalvelinympäristössä testiä
-
+- 🟡 Nykyinen KICK-testi ei vielä läpäise monipalvelinympäristössä testiä
 
 ### 10.4 Channel Modes 🟡
 
@@ -22,9 +21,6 @@
 - 🟡 MODE-toimintojen monipalvelintestaus.
 - 🟡 Useiden kanavien samanaikainen MODE-synkronointi.
 - 🟡 Virheellisten moodikirjainten ja parametrien käsittely.
-
-**MODE-oikeuksien reunatapaukset:**
-
 - 🟡 Operaattori poistaa omat oikeutensa.
 - 🟡 Oikeuksien antaminen kanavan ulkopuoliselle käyttäjälle.
 - 🟡 Tavallisen käyttäjän MODE-muutosyritys.

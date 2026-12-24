@@ -147,6 +147,7 @@ function createWorker(serverId) {
         serverId,
         channels: new Set(),
         sent: [],
+
         send(message) {
             this.sent.push(message);
         }
@@ -183,17 +184,18 @@ function createWorker(serverId) {
         serverPolicy: DEFAULT_SERVER_POLICY
     });
 
-
     const connectionOptions = {
         serverId,
         serverName: `${serverId}.local`,
         version: '1.0.0',
         role: 'server',
+
         capabilities: [
             'message-id',
             'multiserver',
             'channel-sync'
         ],
+
         pendingAckTimeout: 5000,
         authToken: server.secret,
         manager,
@@ -203,9 +205,8 @@ function createWorker(serverId) {
         serverPolicy: DEFAULT_SERVER_POLICY
     };
 
-    // Rekisteröi paikallinen käyttäjä NetworkManageriin.
-    // Älä käytä S2S:n handleClient-käsittelijää:
-    // se on tarkoitettu etäasiakkaiden rekisteröintiin.
+    // Rekisteröi paikallinen asiakas NetworkManageriin.
+    // Etäasiakkaat rekisteröityvät CLIENT-protokollan kautta.
     const localEntry = {
         id: localClient.id,
         clientId: localClient.id,
@@ -215,6 +216,7 @@ function createWorker(serverId) {
         host: localClient.host,
         channels: new Set(),
         sent: [],
+
         send(message) {
             this.sent.push(message);
         }
@@ -226,7 +228,6 @@ function createWorker(serverId) {
         CHANNEL_NAME,
         localEntry
     );
-    
 
     const listener = net.createServer(socket => {
         const connection = new S2SConnection(
@@ -270,72 +271,23 @@ function createWorker(serverId) {
         );
     }
 
-    function seedRemoteClients() {
-        for (const remote of SERVERS) {
-            if (remote.serverId === serverId) {
-                continue;
-            }
+    // Odota, että kaikkien kolmen palvelimen asiakkaat
+    // ovat saapuneet NetworkManageriin CLIENT-synkronoinnilla.
+    async function waitForAllClients() {
+        await waitFor(
+            () => {
+                return SERVERS.every(remote => {
+                    const client = networkManager.getClient(
+                        remote.serverId,
+                        remote.clientId
+                    );
 
-            const nextHop = serverId === 'iris-02'
-                ? remote.serverId
-                : 'iris-02';
-
-            const connection = findConnection(nextHop);
-
-            if (!connection) {
-                throw new Error(
-                    `${serverId}: missing route to ${remote.serverId} via ${nextHop}`
-                );
-            }
-
-            let remoteClient = networkManager.getClient(
-                remote.serverId,
-                remote.clientId
-            );
-
-                  if (!remoteClient) {
-                remoteClient = {
-                    id: remote.clientId,
-                    clientId: remote.clientId,
-                    serverId: remote.serverId,
-                    nick: remote.nick,
-                    user: remote.nick.toLowerCase(),
-                    host: 'localhost',
-                    channels: new Set(),
-                    sent: [],
-                    send(message) {
-                        this.sent.push(message);
-                    }
-                };
-
-                networkManager.addClient(remoteClient);
-            }
-
-            // Varmista testiasiakkaan viestinvälitys.
-            if (!Array.isArray(remoteClient.sent)) {
-                remoteClient.sent = [];
-            }
-
-            if (typeof remoteClient.send !== 'function') {
-                remoteClient.send = function (message) {
-                    this.sent.push(message);
-                };
-            }
-
-            // Päivitä aina seuraava S2S-hyppy.
-            // Tämä vastaa vastaanottajan connection-validointia.
-            remoteClient.connection = connection;
-            
-            if (typeof remoteClient.send !== 'function') {
-    remoteClient.sent = remoteClient.sent || [];
-    remoteClient.send = function (message) {
-        this.sent.push(message);
-    };
-}
-            else {
-                remoteClient.connection = connection;
-            }
-        }
+                    return Boolean(client);
+                });
+            },
+            TIMEOUT,
+            `${serverId}: CLIENT synchronization failed`
+        );
     }
 
     function addAllClientsToChannel() {
@@ -351,6 +303,17 @@ function createWorker(serverId) {
                 );
             }
 
+            // Testin viestien kerääminen.
+            if (!Array.isArray(client.sent)) {
+                client.sent = [];
+            }
+
+            if (typeof client.send !== 'function') {
+                client.send = function (message) {
+                    this.sent.push(message);
+                };
+            }
+
             networkManager.addClientToChannel(
                 CHANNEL_NAME,
                 client
@@ -358,69 +321,78 @@ function createWorker(serverId) {
         }
     }
 
-  function sendChannelState() {
-    addAllClientsToChannel();
+    function sendChannelState() {
+        addAllClientsToChannel();
 
-    const networkChannel = networkManager.getChannel(
-        CHANNEL_NAME
-    );
+        const networkChannel = networkManager.getChannel(
+            CHANNEL_NAME
+        );
 
-    // Ninnin operaattorioikeuden pitää olla myös
-    // NetworkManagerin kanavassa ennen tilannekuvaa.
-const kicker = networkManager.getClient('iris-01', 'ninni-id');
-
-if (!kicker) {
-    throw new Error(
-        `KICK operator is missing from NetworkManager on ${serverId}`
-    );
-}
-
-networkChannel.addOperator(kicker);
-    const members = [...networkChannel.clients].map(client => ({
-        clientId: client.clientId || client.id,
-        serverId: client.serverId,
-        nick: client.nick,
-        user: client.user,
-        host: client.host
-    }));
-
-  const state = networkChannel.getState();
-
-state.operators = [...networkChannel.operators].map(client => ({
-    serverId: client.serverId,
-    clientId: client.clientId || client.id
-}));
-
-state.voiced = [...networkChannel.voiced].map(client => ({
-    serverId: client.serverId,
-    clientId: client.clientId || client.id
-}));
-
-    for (const connection of manager.connections) {
-        if (connection.state !== STATES.CONNECTED) {
-            continue;
+        if (!networkChannel) {
+            throw new Error(
+                `${serverId}: NetworkManager channel missing`
+            );
         }
 
-        const messageId = crypto.randomBytes(16);
-        const sequence = connection.nextSendSequence();
-
-        const frame = encodeChannelState(
-            {
-                channel: CHANNEL_NAME,
-                state,
-                servers: networkChannel.getServers(),
-                members
-            },
-            messageId,
-            sequence
+        // Ninni on kanavan operaattori.
+        const kicker = networkManager.getClient(
+            'iris-01',
+            'ninni-id'
         );
 
-        connection.sendTrackedFrame(
-            frame,
-            messageId
-        );
+        if (!kicker) {
+            throw new Error(
+                `KICK operator is missing from NetworkManager on ${serverId}`
+            );
+        }
+
+        networkChannel.addOperator(kicker);
+
+        const members = [...networkChannel.clients].map(client => ({
+            clientId: client.clientId || client.id,
+            serverId: client.serverId,
+            nick: client.nick,
+            user: client.user,
+            host: client.host
+        }));
+
+        const state = networkChannel.getState();
+
+        state.operators = [...networkChannel.operators].map(client => ({
+            serverId: client.serverId,
+            clientId: client.clientId || client.id
+        }));
+
+        state.voiced = [...networkChannel.voiced].map(client => ({
+            serverId: client.serverId,
+            clientId: client.clientId || client.id
+        }));
+
+        for (const connection of manager.connections) {
+            if (connection.state !== STATES.CONNECTED) {
+                continue;
+            }
+
+            const messageId = crypto.randomBytes(16);
+            const sequence = connection.nextSendSequence();
+
+            const frame = encodeChannelState(
+                {
+                    channel: CHANNEL_NAME,
+                    state,
+                    servers: networkChannel.getServers(),
+                    members
+                },
+                messageId,
+                sequence
+            );
+
+            connection.sendTrackedFrame(
+                frame,
+                messageId
+            );
+        }
     }
-}
 
     function snapshot() {
         const networkChannel = networkManager.getChannel(
@@ -514,7 +486,7 @@ state.voiced = [...networkChannel.voiced].map(client => ({
 
         connectTo,
         findConnection,
-        seedRemoteClients,
+        waitForAllClients,
         sendChannelState,
         snapshot,
         stop
@@ -543,6 +515,14 @@ async function runWorker() {
         process.on('message', async message => {
             try {
                 switch (message.command) {
+                    case 'wait-clients':
+    await worker.waitForAllClients();
+
+    process.send({
+        id: message.id,
+        result: true
+    });
+    break;
                     case 'connect':
                         await worker.connectTo(
                             message.port,
@@ -818,6 +798,7 @@ async function runTest() {
             remoteServerId: 'iris-03'
         });
 
+        // Varmista kolmen palvelimen TCP-topologia.
         await waitFor(async () => {
             const [sa, sb, sc] = await Promise.all([
                 rpc(a, 'snapshot'),
@@ -833,61 +814,84 @@ async function runTest() {
             );
         }, TIMEOUT, 'Three-server topology did not become ready');
 
-        // Rekisteröi etäasiakkaat ja niiden reitit.
-        for (const worker of workers) {
-            await rpc(worker, 'seed');
-        }
+        console.log('[PASS] Three-server TCP topology established');
+
+        // CLIENT-tilan pitää levitä oikean S2S-protokollan kautta.
+        await Promise.all(
+            workers.map(worker =>
+                rpc(worker, 'wait-clients')
+            )
+        );
+
+        console.log('[PASS] CLIENT state synchronized through S2S');
 
         // Synkronoi kanavan jäsenet kaikille palvelimille.
         for (const worker of workers) {
             await rpc(worker, 'send-state');
         }
 
+        // Varmista, että jokainen palvelin tuntee kaikki kolme jäsentä.
         await waitFor(async () => {
             const snapshots = await Promise.all(
                 workers.map(worker => rpc(worker, 'snapshot'))
             );
 
-            return snapshots.every(snapshot => {
-                return snapshot.members.length === 3;
-            });
+            return snapshots.every(snapshot =>
+                snapshot.members.length === 3
+            );
         }, TIMEOUT, 'Channel membership did not synchronize');
 
-        console.log('[PASS] Three-server TCP topology established');
         console.log('[PASS] All three clients synchronized');
 
         // Varmista ennen KICKiä, että C:n paikallinen käyttäjä on kanavassa.
         const beforeC = await rpc(c, 'snapshot');
 
         assert(
-            beforeC.localMembers.some(member => member.id === 'nipukka-id'),
+            beforeC.localMembers.some(member =>
+                member.id === 'nipukka-id'
+            ),
             'C local user must be a channel member before KICK'
         );
 
         // KICK A:lta C:n käyttäjään B:n kautta.
         await rpc(a, 'kick');
 
-        // Odota, että KICK on käsitelty kaikilla kolmella palvelimella.
-        await waitFor(async () => {
-            const snapshots = await Promise.all(
-                workers.map(worker => rpc(worker, 'snapshot'))
-            );
+        // Odota, että KICK on poistettu kaikkien palvelimien verkkotilasta.
+        let kickSnapshots = [];
 
-            return snapshots.every(snapshot => {
-                return !snapshot.members.some(
-                    member => member.id === 'nipukka-id'
+        try {
+            await waitFor(async () => {
+                kickSnapshots = await Promise.all(
+                    workers.map(worker => rpc(worker, 'snapshot'))
                 );
-            });
-        }, TIMEOUT, 'KICK did not propagate to all servers');
 
-        const [afterA, afterB, afterC] = await Promise.all(
-            workers.map(worker => rpc(worker, 'snapshot'))
-        );
+                return kickSnapshots.every(snapshot =>
+                    !snapshot.members.some(member =>
+                        member.id === 'nipukka-id'
+                    )
+                );
+            }, TIMEOUT, 'KICK did not propagate to all servers');
+
+        } catch (error) {
+            console.error('\n=== KICK PROPAGATION DIAGNOSTICS ===');
+
+            for (const snapshot of kickSnapshots) {
+                console.error(
+                    JSON.stringify(snapshot, null, 2)
+                );
+            }
+
+            throw error;
+        }
+
+        const [afterA, afterB, afterC] = kickSnapshots;
 
         // Kohde poistettu jokaisen palvelimen verkkokanavasta.
-        for (const snapshot of [afterA, afterB, afterC]) {
+        for (const snapshot of kickSnapshots) {
             assert(
-                !snapshot.members.some(member => member.id === 'nipukka-id'),
+                !snapshot.members.some(member =>
+                    member.id === 'nipukka-id'
+                ),
                 `${snapshot.serverId}: kicked user remains in network channel`
             );
         }
@@ -897,7 +901,9 @@ async function runTest() {
 
         // C:n paikallinen käyttäjä poistuu myös paikallisesta kanavasta.
         assert(
-            !afterC.localMembers.some(member => member.id === 'nipukka-id'),
+            !afterC.localMembers.some(member =>
+                member.id === 'nipukka-id'
+            ),
             'C local channel must no longer contain the kicked user'
         );
 
@@ -923,18 +929,16 @@ async function runTest() {
         console.log('[PASS] All S2S connections remain active');
 
         // KICK-ilmoituksen pitää saapua C:n paikalliselle käyttäjälle.
-        // Kohde on KICKin jälkeen poistettu kanavasta, joten ilmoitus
-        // lähetetään paikallisille jäljelle jääneille jäsenille.
         assert(
-            afterC.localSent.some(message => {
-                return message.includes('KICK #three-server-kick Nipukka');
-            }),
+            afterC.localSent.some(message =>
+                message.includes('KICK #three-server-kick Nipukka')
+            ),
             'C local user should receive KICK notification'
         );
 
         console.log('[PASS] KICK notification delivered to C local user');
 
-        // KICKin pitää olla käsitelty myös B:ssä, eikä se saa kiertää takaisin.
+        // Jokaiselle palvelimelle jää kaksi jäsentä.
         assert.equal(
             afterA.members.length,
             2,
