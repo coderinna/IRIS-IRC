@@ -5,10 +5,10 @@
 ### 10.3 Channel Lifecycle 🟡
 
 - 🟢 QUIT – Viimeisen paikallisen jäsenen poistumisen jälkeinen kanavan poisto.
-- 🟡 S2S disconnect – Etäasiakkaiden poistamisen jälkeinen tyhjän kanavan siivous.
-- 🟡 CHANNEL_REMOVE – Kanavan poistamisen välitys kaikille palvelimille.
+- 🟢 CHANNEL_REMOVE – Kanavan poistamisen välitys ja välittäjän autentikointi.
+- 🟡 S2S disconnect – Etäasiakkaiden poistaminen ja tyhjän kanavan siivous.
 - 🟡 A–B–C TCP E2E – Kolmen palvelimen todellinen TCP-integraatiotesti.
-- 🟡 Reconnect recovery – Kanavan poistumisen jälkeisen tilan oikeellisuus uudelleenyhdistämisessä.
+- 🟡 Reconnect recovery – Kanavatilan oikeellisuus uudelleenyhdistämisessä.
 
 ### 10.2 CHANNEL MEMBERSHIP - KICK 🟡
 
@@ -242,10 +242,10 @@ CTCP ACTION mahdollistaa IRC-clientin `/me`-toiminnon, jolla käyttäjä lähett
 
 ### 5.1 Implementation & Validation
 
-- 🟡 CTCP ACTION yksityisviestinä.
-- 🟡 CTCP ACTION kanavaviestinä.
-- 🟡 Tyhjän ACTION-viestin käsittely.
-- 🟡 CTCP-ohjausmerkkien validointi ja käsittely.
-- 🟡 ACTION-viestien oikea välitys S2S-verkon kautta.
-- 🟡 Tavallisen PRIVMSG-toiminnan säilyminen.
-- 🟡 CTCP ACTION -toiminnan yhteensopivuustestaus IRC-clientien kanssa.
+- 🟡 CTCP ACTION yksityisviestinä
+- 🟡 CTCP ACTION kanavaviestinä
+- 🟡 Tyhjän ACTION-viestin käsittely
+- 🟡 CTCP-ohjausmerkkien validointi ja käsittely
+- 🟡 ACTION-viestien oikea välitys S2S-verkon kautta
+- 🟡 Tavallisen PRIVMSG-toiminnan säilyminen
+- 🟡 CTCP ACTION -toiminnan yhteensopivuustestaus IRC-clientien kanssa

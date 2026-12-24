@@ -1,6 +1,10 @@
 
 'use strict';
+const crypto = require('crypto');
 
+const {
+    encodeQuit
+} = require('../../messages/quit.js');
 const { STATES } = require('../states.js');
 
 const sendFrame =
@@ -29,47 +33,109 @@ function setupSocket(connection) {
         connection.handleData(chunk);
     });
 
-    connection.socket.on('close', () => {
-        if (connection.manager) {
-            const manager = connection.manager;
-            const networkManager = manager.networkManager;
+  connection.socket.on('close', () => {
+    if (connection.manager) {
+        const manager = connection.manager;
+        const networkManager = manager.networkManager;
 
-            // Poista yhteyden asiakkaat ja kerää tyhjentyneet kanavat.
-            const emptiedChannels =
-                networkManager.removeClientsByConnection(
-                    connection
+        // Ota asiakkaat talteen ennen niiden poistamista.
+        const disconnectedClients = [
+            ...networkManager.clients.values()
+        ].filter(client => client.connection === connection);
+
+        // Poista asiakkaat paikallisesti ja kerää tyhjentyneet kanavat.
+        const emptiedChannels =
+            networkManager.removeClientsByConnection(
+                connection
+            );
+
+        // Siivoa muut yhteyteen liittyvät rekisterit.
+        manager.remoteClients.removeByConnection(
+            connection
+        );
+
+        manager.unregisterRemoteServer(
+            connection
+        );
+
+        manager.removeConnection(
+            connection
+        );
+
+        // Ilmoita yhteyden kautta poistuneista asiakkaista muille.
+        for (const client of disconnectedClients) {
+            const clientId = client.clientId || client.id;
+            const serverId = client.serverId;
+
+            if (!clientId || !serverId) {
+                console.error(
+                    '[IRIS] Cannot propagate disconnect QUIT: ' +
+                    'missing client or server identity'
                 );
+                continue;
+            }
 
-            // Siivoa muut yhteyteen liittyvät rekisterit.
-            manager.remoteClients.removeByConnection(
-                connection
-            );
+            const messageId = crypto.randomBytes(16);
 
-            manager.unregisterRemoteServer(
-                connection
-            );
+            for (const nextConnection of manager.connections) {
+                if (
+                    nextConnection.state !== 'connected' ||
+                    !nextConnection.socket ||
+                    nextConnection.socket.destroyed
+                ) {
+                    continue;
+                }
 
-            manager.removeConnection(
-                connection
-            );
+                try {
+                    const sequence =
+                        nextConnection.nextSendSequence();
 
-            // Omistajapalvelin käynnistää CHANNEL_REMOVE-tapahtuman.
-            for (const channelName of emptiedChannels) {
-                removeEmptyChannel(
-                    manager,
-                    channelName
-                );
+                    const frame = encodeQuit(
+                        {
+                            clientId,
+                            reason: 'S2S connection lost',
+                            serverId
+                        },
+                        messageId,
+                        sequence
+                    );
+
+                    nextConnection.sendTrackedFrame(
+                        frame,
+                        messageId
+                    );
+
+                    console.log(
+                        `[IRIS] → Disconnect QUIT ${clientId} ` +
+                        `via ${nextConnection.remote?.serverId}`
+                    );
+
+                } catch (error) {
+                    console.error(
+                        '[IRIS] Disconnect QUIT propagation failed:',
+                        error.message
+                    );
+                }
             }
         }
 
-        connection.cleanup();
+        // Omistajapalvelin poistaa tyhjentyneen kanavan.
+        for (const channelName of emptiedChannels) {
+            removeEmptyChannel(
+                manager,
+                channelName
+            );
+        }
+    }
 
-        console.log(
-            `[IRIS] Connection closed: ${
-                connection.remote.serverId || 'unknown'
-            }`
-        );
-    });
+    connection.cleanup();
+
+    console.log(
+        `[IRIS] Connection closed: ${
+            connection.remote.serverId || 'unknown'
+        }`
+    );
+});
 
     connection.socket.on('error', error => {
         console.error(

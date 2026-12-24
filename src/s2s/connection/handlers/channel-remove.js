@@ -29,10 +29,11 @@ module.exports = function handleChannelRemove(
             );
         }
 
-        // The payload origin must match the authenticated peer.
-        if (removal.serverId !== remoteServerId) {
+        // Välittömän lähettäjän pitää vastata
+        // autentikoitua S2S-yhteyden vastapuolta.
+        if (removal.senderServerId !== remoteServerId) {
             throw new Error(
-                'CHANNEL_REMOVE origin does not match authenticated peer'
+                'CHANNEL_REMOVE sender does not match authenticated peer'
             );
         }
 
@@ -41,14 +42,14 @@ module.exports = function handleChannelRemove(
         );
 
         if (channel) {
-            // Only the channel owner may originate its removal.
+            // Alkuperäisen poistajan pitää olla kanavan omistaja.
             if (channel.ownerServerId !== removal.serverId) {
                 throw new Error(
                     `CHANNEL_REMOVE origin is not channel owner: ${removal.channel}`
                 );
             }
 
-            // Never remove a channel that still has members.
+            // Kanavaa ei saa poistaa jäsenyyksien ollessa voimassa.
             if (
                 !(channel.clients instanceof Set) ||
                 channel.clients.size !== 0
@@ -66,18 +67,19 @@ module.exports = function handleChannelRemove(
 
             console.log(
                 `[IRIS] ← CHANNEL_REMOVE ${removal.channel} ` +
-                `origin=${removal.serverId}`
+                `origin=${removal.serverId} sender=${remoteServerId}`
             );
         } else {
-            // Idempotent: the channel may already have been removed.
+            // Idempotentti: kanava on jo voitu poistaa.
             console.log(
                 `[IRIS] ← CHANNEL_REMOVE already absent: ` +
-                `${removal.channel}`
+                `${removal.channel} origin=${removal.serverId}`
             );
         }
 
-        // Forward the same CHANNEL_REMOVE event to every other peer.
-        // Keep its messageId so deduplication prevents propagation loops.
+        // Välitä poistotapahtuma muille yhteyksille.
+        // Omistaja ja messageId säilyvät.
+        // Vain välittömän lähettäjän tunnus vaihtuu.
         for (const nextConnection of manager.connections) {
             if (
                 nextConnection === connection ||
@@ -91,7 +93,10 @@ module.exports = function handleChannelRemove(
                 const sequence = nextConnection.nextSendSequence();
 
                 const nextFrame = encodeChannelRemove(
-                    removal,
+                    {
+                        ...removal,
+                        senderServerId: manager.serverId
+                    },
                     messageId,
                     sequence
                 );
@@ -100,6 +105,7 @@ module.exports = function handleChannelRemove(
                     nextFrame,
                     messageId
                 );
+
             } catch (error) {
                 console.error(
                     '[IRIS] CHANNEL_REMOVE propagation failed:',

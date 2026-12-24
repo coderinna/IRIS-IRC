@@ -46,14 +46,15 @@ module.exports = function removeEmptyChannel(
         try {
             const sequence = connection.nextSendSequence();
 
-            const frame = encodeChannelRemove(
-                {
-                    channel: channelName,
-                    serverId: manager.serverId
-                },
-                messageId,
-                sequence
-            );
+const frame = encodeChannelRemove(
+    {
+        channel: channelName,
+        serverId: manager.serverId,
+        senderServerId: manager.serverId
+    },
+    messageId,
+    sequence
+);
 
             connection.sendTrackedFrame(frame, messageId);
 

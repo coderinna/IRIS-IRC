@@ -1,6 +1,8 @@
 
 'use strict';
-
+const {
+    decodeChannelRemove
+} = require('../../s2s/messages/channel-remove');
 const assert = require('assert');
 
 const NetworkManager =
@@ -530,27 +532,70 @@ console.log('[PASS] Channel membership converged on A, B and C');
 
     console.log('[PASS] B processed CHANNEL_REMOVE');
 
-    // --------------------------------------------------
-    // C: vastaanota A:n PART ja CHANNEL_REMOVE
-    // --------------------------------------------------
 
-    assert.strictEqual(
-        deliverPart(ac.rightToLeft, aPartToC),
-        true
-    );
+// --------------------------------------------------
+// B: vastaanota A:n PART ja CHANNEL_REMOVE
+// --------------------------------------------------
 
-    assertChannelMembers(c, []);
+const bToCSentBefore = bc.leftToRight.sent.length;
 
-    console.log('[PASS] C processed final PART');
+assert.strictEqual(
+    deliverChannelRemove(ab.rightToLeft, aRemoveToB),
+    true
+);
 
-    assert.strictEqual(
-        deliverChannelRemove(ac.rightToLeft, aRemoveToC),
-        true
-    );
+assertChannelRemoved(b);
 
-    assertChannelRemoved(c);
+console.log('[PASS] B processed CHANNEL_REMOVE');
 
-    console.log('[PASS] C processed CHANNEL_REMOVE');
+// B välittää A:n alkuperäisen poistotapahtuman C:lle.
+assert.strictEqual(
+    bc.leftToRight.sent.length - bToCSentBefore,
+    1,
+    'B should relay CHANNEL_REMOVE to C'
+);
+
+const forwardedRemoveToC =
+    bc.leftToRight.sent[bToCSentBefore];
+
+const forwardedRemoval = decodeChannelRemove(
+    forwardedRemoveToC.frame.subarray(HEADER_SIZE)
+);
+
+assert.deepStrictEqual(
+    forwardedRemoval,
+    {
+        channel: CHANNEL_NAME,
+        serverId: 'iris-01',
+        senderServerId: 'iris-02'
+    }
+);
+
+console.log(
+    '[PASS] B relayed CHANNEL_REMOVE with original owner and authenticated sender'
+);
+
+// --------------------------------------------------
+// C: vastaanota A:n PART ja B:n välittämä CHANNEL_REMOVE
+// --------------------------------------------------
+
+assert.strictEqual(
+    deliverPart(ac.rightToLeft, aPartToC),
+    true
+);
+
+assertChannelMembers(c, []);
+
+console.log('[PASS] C processed final PART');
+
+assert.strictEqual(
+    deliverChannelRemove(bc.rightToLeft, forwardedRemoveToC),
+    true
+);
+
+assertChannelRemoved(c);
+
+console.log('[PASS] C processed relayed CHANNEL_REMOVE');
 
     // --------------------------------------------------
     // Idempotenssi
