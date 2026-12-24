@@ -19,13 +19,9 @@
 - 🟡 Virheelliset MODE-parametrit.
 - 🟡 Remote-operaattorin oikeuksien tarkistus.
 
-### 10.6 Channel Routing State 🟡
+### 10.6 Channel Routing State 
 
-- 🟡 Palvelimen katoamisen jälkeinen reititystilan päivitys.
-- 🟡 Vanhentuneiden kanava- ja jäsenyystietojen poistaminen.
-- 🟡 Reititystilan yhdenmukaisuus reconnect-tilanteissa.
-- 🟡 Osittaisten yhteyskatkojen vaikutus kanavareititykseen.
-- 🟡 Monipalvelinverkon reititystilan palautumisen E2E-testaus.
+- 🟡 Osittaisten yhteyskatkojen vaikutus kanavareititykseen.	ACK-aikakatkaisun automaattinen palautuminen epäonnistui
 
 ---
 

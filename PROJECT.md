@@ -410,6 +410,10 @@ Toteutettu:
 - PART-tapahtuman välitys usean palvelimen verkossa
 - PART-kehyksen edelleenreititys keskimmäiseltä palvelimelta molemmille naapureille
 - Vastaanottavien palvelinten ACK-kuittaukset
+- Palvelimen katoamisen jälkeinen reititystilan päivitys.
+- Vanhentuneiden kanava- ja jäsenyystietojen poistaminen.
+- Reititystilan yhdenmukaisuus reconnect-tilanteissa.
+- Monipalvelinverkon reititystilan palautumisen E2E-testaus.
 
 Tulos:
 - IRIS pystyy välittämään kanavaliikennettä palvelinten välillä.
