@@ -308,20 +308,30 @@ Tulos:
 - Remote-jäsenyydet näkyvät verkon muilla palvelimilla.g
 - Jäsenen poistumisen ja tyhjentyneen kanavan siivoamisen reunatapaukset vaativat vielä testausta.
 
-### 10.3. CHANNEL LIFECYCLE 🟡
+### 10.3. CHANNEL LIFECYCLE
 
-Channel Lifecycle = miten kanava syntyy, löytyy ja poistuu IRIS-verkosta.
+Channel Lifecycle määrittää, miten kanavat syntyvät, löytyvät, synkronoituvat ja poistuvat IRIS-verkosta.
 
-Toteutettu ja toimivaksi varmistettu:
+**Toteutettu ja toimivaksi varmistettu:**
 - Local channel creation
 - Remote channel creation CHANNEL_STATE-vastaanotossa
 - Channel discovery reconnect recovery -tilanteessa
-- Reconnect recovery palauttaa olemassa olevan #test-kanavan iris-02-palvelimen NetworkManageriin
+- Reconnect recovery palauttaa olemassa olevan `#test`-kanavan iris-02-palvelimen NetworkManageriin.
+- QUIT – Viimeisen paikallisen jäsenen poistumisen jälkeinen kanavan poisto.
+- CHANNEL_REMOVE – Kanavan poistamisen välitys ja välittäjän autentikointi.
+- S2S disconnect – Etäasiakkaiden poistaminen ja tyhjentyneen kanavan siivous.
+- A–B–C TCP E2E – Kolmen palvelimen todellinen TCP-integraatiotesti.
+- Reconnect recovery – Kanavatilan automaattinen palautuminen uudelleenyhdistämisen jälkeen ilman manuaalista resynkronointia.
 
-Tulos:
-- IRIS pystyy luomaan paikallisia ja vastaanottamaan remote-kanavia.
-- Kanavien löytyminen reconnect recovery -tilanteessa on varmistettu.
-- Kanavan poistuminen ja tyhjentyneen kanavan poistaminen koko verkosta vaativat vielä testausta.
+**Avoin työ:**
+- Kanavan poistumisen testaaminen koko verkosta.
+- Tyhjentyneen kanavan poistamisen varmistaminen kaikilla palvelimilla.
+
+**Tulos:**
+- IRIS pystyy luomaan paikallisia kanavia ja vastaanottamaan etäkanavia.
+- Kanavien löytyminen ja tilan palautuminen reconnect recovery -tilanteessa on testattu.
+- QUIT-, CHANNEL_REMOVE- ja S2S disconnect -toiminnot on toteutettu ja testattu.
+- Koko verkon kanavan poistumisen kattava testaus on vielä kesken.
 
 ### 10.4. CHANNEL MODES 🟡
 

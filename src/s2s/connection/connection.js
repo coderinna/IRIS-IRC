@@ -300,12 +300,12 @@ syncChannels() {
     );
 
     for (const channel of channels) {
-        const members =
-            channel.getMembers().map(client => ({
-                clientId: client.id,
-                nick: client.nick,
-                serverId: client.serverId
-            }));
+const members =
+    channel.getMembers().map(client => ({
+        clientId: client.clientId || client.id,
+        nick: client.nick,
+        serverId: client.serverId
+    }));
 
         const servers =
             [...channel.getServers()];
@@ -318,7 +318,16 @@ syncChannels() {
 
         const sequence =
             this.nextSendSequence();
-
+for (const member of members) {
+    if (
+        !member.clientId ||
+        !member.serverId
+    ) {
+        throw new Error(
+            `Invalid CHANNEL_STATE member identity: ${JSON.stringify(member)}`
+        );
+    }
+}
         const frame =
             encodeChannelState(
                 {
@@ -326,14 +335,14 @@ syncChannels() {
                     topic: channel.getTopic(),
                     state: {
                         ...channelState,
-                        operators: [...channel.operators].map(client => ({
-                            clientId: client.id,
-                            serverId: client.serverId
-                        })),
-                        voiced: [...channel.voiced].map(client => ({
-                            clientId: client.id,
-                            serverId: client.serverId
-                        }))
+       operators: [...channel.operators].map(client => ({
+    clientId: client.clientId || client.id,
+    serverId: client.serverId
+})),
+            voiced: [...channel.voiced].map(client => ({
+    clientId: client.clientId || client.id,
+    serverId: client.serverId
+}))
                     },
                     ownerServerId:
                         channel.getOwnerServerId(),

@@ -2,15 +2,6 @@
 
 ## 10. Channel State Sync 
 
-### 10.3 Channel Lifecycle 🟡
-
-### 10.3 Channel Lifecycle 🟢
-- 🟢 QUIT – Viimeisen paikallisen jäsenen poistumisen jälkeinen kanavan poisto.
-- 🟢 CHANNEL_REMOVE – Kanavan poistamisen välitys ja välittäjän autentikointi.
-- 🟢 S2S disconnect – Etäasiakkaiden poistaminen ja tyhjän kanavan siivous.
-- 🟢 A–B–C TCP E2E – Kolmen palvelimen todellinen TCP-integraatiotesti.
-- 🟡 Reconnect recovery – Kanavatilan oikeellisuus uudelleenyhdistämisessä.
-
 ### 10.2 CHANNEL MEMBERSHIP - KICK 🟡
 
 - 🟡 KICK-komennon S2S-välitys.

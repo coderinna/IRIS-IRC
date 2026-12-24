@@ -1,4 +1,4 @@
-
+// node src/tests/channel-sync/three-server-tcp-integration-test.js
 'use strict';
 
 // Kolme toisistaan riippumatonta IRIS-prosessia.
@@ -917,12 +917,6 @@ async function runParentTest() {
 
         pass('TCP connection recovered after ACK timeout');
 
-        // Lähetetään kanavatila uudelleen.
-        await rpc(
-            workers.get('iris-02'),
-            'send-state'
-        );
-
         await waitUntil(async () => {
             const snapshots = await Promise.all(
                 [...workers.values()].map(worker =>
@@ -933,7 +927,7 @@ async function runParentTest() {
             return snapshots.every(snapshot =>
                 snapshot.members.length === 3
             );
-        }, 'channel state restored after ACK timeout');
+          }, 'automatic channel state recovery after ACK timeout');
 
         for (const server of SERVERS) {
             const snapshot = await rpc(
