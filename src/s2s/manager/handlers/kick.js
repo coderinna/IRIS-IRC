@@ -1,3 +1,5 @@
+'use strict';
+
 // src/s2s/manager/handlers/kick.js
 
 const crypto = require('crypto');
@@ -42,12 +44,63 @@ module.exports = function handleKick(
         return;
     }
 
-    console.log(
-        `[IRIS] Broadcasting KICK: ${kicker.nick} → ${target.nick} (${channel.name})`
+    const networkManager = manager.networkManager;
+
+    if (!networkManager) {
+        console.error(
+            '[IRIS] KICK event: NetworkManager is not available'
+        );
+        return;
+    }
+
+    // Resolve the actual NetworkManager member by stable identity.
+    // The target object received by this event may be a different
+    // JavaScript object from the one stored in the network channel.
+    const networkChannel = networkManager.getChannel(
+        channel.name
     );
 
+    if (!networkChannel) {
+        console.error(
+            `[IRIS] KICK event: unknown network channel ${channel.name}`
+        );
+        return;
+    }
+
+    const networkTarget = [...networkChannel.clients].find(client =>
+        (client.clientId || client.id) === targetClientId &&
+        (client.serverId || manager.serverId) === targetServerId
+    );
+
+       if (networkTarget) {
+        networkManager.removeClientFromChannel(
+            channel.name,
+            networkTarget
+        );
+
+        console.log(
+            `[IRIS] KICK applied locally: ${target.nick} ` +
+            `removed from ${channel.name}`
+        );
+    } else {
+        console.log(
+            `[IRIS] KICK already applied locally: ${target.nick} ` +
+            `is no longer in ${channel.name}`
+        );
+    }
+
+    console.log(
+        `[IRIS] Broadcasting KICK: ${kicker.nick} → ` +
+        `${target.nick} (${channel.name})`
+    );
+
+    // Forward the KICK to all connected peers.
     for (const connection of manager.connections) {
-        if (connection.state !== 'connected') {
+        if (
+            connection.state !== 'connected' ||
+            !connection.socket ||
+            connection.socket.destroyed
+        ) {
             continue;
         }
 
@@ -64,24 +117,16 @@ module.exports = function handleKick(
                 reason
             }, messageId, sequence);
 
-            console.log('[KICK TRACE] ORIGIN SEND', {
-    local: manager.serverId,
-    kickerServerId,
-    targetServerId,
-    connections: [...manager.connections].map(c => ({
-        remote: c.remote?.serverId,
-        state: c.state
-    }))
-});
-
             connection.sendTrackedFrame(
                 frame,
                 messageId
             );
 
             console.log(
-                `[IRIS] → KICK ${target.nick} (${channel.name}) via ${connection.remote.serverId}`
+                `[IRIS] → KICK ${target.nick} ` +
+                `(${channel.name}) via ${connection.remote?.serverId}`
             );
+
         } catch (error) {
             console.error(
                 '[IRIS] KICK event failed:',

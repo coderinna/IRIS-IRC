@@ -2,15 +2,6 @@
 
 ## 10. Channel State Sync 
 
-### 10.2 CHANNEL MEMBERSHIP - KICK 🟡
-
-- 🟡 KICK-komennon S2S-välitys.
-- 🟡 Remote-clientin poistaminen kaikilta palvelimilta.
-- 🟡 KICK-oikeuksien tarkistus paikallisessa ja remote-käsittelyssä.
-- 🟡 KICK-välitys kolmen palvelimen TCP-verkossa.
-- 🟡 KICK-tilanteen vaikutus kanavan elinkaareen.
-- 🟡 Nykyinen KICK-testi ei vielä läpäise monipalvelinympäristössä testiä
-
 ### 10.4 Channel Modes 🟡
 
 - 🟡 +m – Moderated channel.

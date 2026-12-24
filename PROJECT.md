@@ -416,6 +416,16 @@ Tulos:
 - Remote-jäsenyydet ja kanavatiedot ovat reitityksen perustana.
 - Palvelintietojen kattava ylläpito ja reititystilan muutostilanteet vaativat vielä testausta.
 
+### 10.7 CHANNEL MEMBERSHIP – KICK 
+
+- KICK-komennon S2S-välitys.
+- Remote-clientin poistaminen kaikkien palvelimien verkkokanavatilasta.
+- KICK-oikeuksien tarkistus – paikallinen ja remote-käsittely.
+- KICK-välitys kolmen palvelimen TCP-verkossa (A → B → C).
+- KICK-tilanteen vaikutus kanavan jäsenyyteen ja tilan synkronointiin.
+- KICK-ilmoituksen välitys kohdepalvelimen paikalliselle käyttäjälle.
+-  Duplikaattien jäsenyysmuutosten esto.
+
 ## 11. S2S Reliability
 
 S2S Reliability tarkoittaa sitä, miten IRIS-palvelinten välinen verkkoyhteys ja viestinvälitys toimivat virhe-, katkos- ja palautumistilanteissa.
