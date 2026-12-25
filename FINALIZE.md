@@ -15,17 +15,7 @@
 - 🟡 Tuntemattomat moodikirjaimet.
 - 🟡 Virheelliset MODE-parametrit.
 - 🟡 Remote-operaattorin oikeuksien tarkistus.
-
-### 10.6 Channel Routing State 
-- 🟢 Palvelimen katoamisen jälkeinen reititystilan päivitys.
-- 🟢 Vanhentuneiden kanava- ja jäsenyystietojen käsittely yhteyskatkossa.
-- 🟢 Reititystilan yhdenmukaisuus reconnect-tilanteissa.
-- 🟢 Osittaisten yhteyskatkojen vaikutus kanavareititykseen.
-- 🟢 Monipalvelinverkon reititystilan palautumisen E2E-testaus.
-- 🟢 ACK-timeout tunnistetaan ja yhteys suljetaan.
-- 🟢 TCP-yhteys muodostetaan uudelleen.
-- 🟡 Kanavatilan automaattinen uudelleensynkronointi reconnectissa ei ole vielä osoitettu.
-- 🔴 En merkitse ACK-timeout-palautumista valmiiksi ennen kuin kolmipalvelintesti menee läpi.
+- 🟢 +t – TOPIC-rajoitus ja operaattorioikeuden synkronointi kolmella palvelimella (TCP-integraatiotesti).
 
 ---
 

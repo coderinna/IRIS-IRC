@@ -398,27 +398,29 @@ Tulos:
 - Topic-muutokset päivittyvät vastaanottaville palvelimille ja näkyvät paikallisille käyttäjille.
 - Topicin asettaminen, oikeuksien tarkistus, muuttaminen ja poistaminen on toteutettu.
 
-### 10.6. CHANNEL ROUTING STATE 🟡
+### 10.6. CHANNEL ROUTING STATE 
 
-Channel Routing State = tieto siitä, missä palvelimissa tietty kanava ja sen jäsenet sijaitsevat, jotta kanavaliikenne voidaan reitittää oikeisiin suuntiin.
+Channel Routing State tarkoittaa tietoa siitä, millä palvelimilla kanava ja sen jäsenet sijaitsevat. Tätä tietoa käytetään kanavaliikenteen reitittämiseen oikeille palvelimille.
 
-Toteutettu:
-- Channel state 
-- Remote membership 
-- Message routing 
-- S2S MESSAGE 
-- PART-tapahtuman välitys usean palvelimen verkossa
-- PART-kehyksen edelleenreititys keskimmäiseltä palvelimelta molemmille naapureille
-- Vastaanottavien palvelinten ACK-kuittaukset
-- Palvelimen katoamisen jälkeinen reititystilan päivitys.
-- Vanhentuneiden kanava- ja jäsenyystietojen poistaminen.
-- Reititystilan yhdenmukaisuus reconnect-tilanteissa.
-- Monipalvelinverkon reititystilan palautumisen E2E-testaus.
+**Toteutettu:**
+- Kanavatilan ylläpito.
+- Etäpalvelinten jäsenyyksien seuranta.
+- Kanavaviestien reititys palvelinten välillä.
+- S2S MESSAGE -välitys.
+- PART-tapahtumien välitys monipalvelinverkossa.
+- PART-kehyksen edelleenreititys keskimmäiseltä palvelimelta molemmille naapureille.
+- Vastaanottavien palvelinten ACK-kuittaukset.
+- Reititystilan päivitys palvelimen kadotessa.
+- Vanhentuneiden kanava- ja jäsenyystietojen käsittely yhteyskatkossa.
+- Reititystilan yhdenmukaisuuden palauttaminen reconnect-tilanteissa.
+- Osittaisten yhteyskatkojen vaikutusten käsittely kanavareitityksessä.
+- Reititystilan palautumisen E2E-testaus monipalvelinverkossa.
+- ACK-timeoutin tunnistaminen ja yhteyden sulkeminen.
+- TCP-yhteyden uudelleenmuodostaminen.
+- Kanavatilan automaattinen uudelleensynkronointi ACK-timeoutin jälkeisessä reconnectissa. Testattu kolmen palvelimen TCP-integraatiotestillä.
 
-Tulos:
-- IRIS pystyy välittämään kanavaliikennettä palvelinten välillä.
-- Remote-jäsenyydet ja kanavatiedot ovat reitityksen perustana.
-- Palvelintietojen kattava ylläpito ja reititystilan muutostilanteet vaativat vielä testausta.
+**Tulos:**
+IRIS pystyy välittämään kanavaliikennettä palvelinten välillä ja käyttämään etäjäsenyyksiä sekä kanavatietoja reitityksen perustana. Myös yhteyskatkoista ja reconnect-tilanteista palautuminen on testattu.
 
 ### 10.7 CHANNEL MEMBERSHIP – KICK 
 

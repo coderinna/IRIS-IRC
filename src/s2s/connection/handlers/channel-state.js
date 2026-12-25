@@ -1,6 +1,6 @@
-
 const {
-    decodeChannelState
+    decodeChannelState,
+    encodeChannelState
 } = require('../../messages/channel-state');
 
 module.exports = function handleChannelState(
@@ -440,7 +440,50 @@ networkManager.updateChannelState(
             `voiced=${resolvedVoiced.length}`
         );
 
-        return true;
+      // --------------------------------------------------
+// 9. Propagate CHANNEL_STATE to the remaining peers
+// --------------------------------------------------
+
+for (const nextConnection of connection.manager.connections) {
+    if (
+        nextConnection === connection ||
+        nextConnection.state !== 'connected' ||
+        nextConnection.socket.destroyed
+    ) {
+        continue;
+    }
+
+    try {
+        const messageId = frame.messageId;
+        const sequence = nextConnection.nextSendSequence();
+
+        const nextFrame = encodeChannelState(
+            {
+                channel: channelState.channel,
+                topic: channelState.topic,
+                state: channelState.state,
+                ownerServerId: channelState.ownerServerId,
+                servers: channelState.servers,
+                members: channelState.members
+            },
+            messageId,
+            sequence
+        );
+
+        nextConnection.sendTrackedFrame(
+            nextFrame,
+            messageId
+        );
+
+    } catch (error) {
+        console.error(
+            '[IRIS] CHANNEL_STATE propagation failed:',
+            error.message
+        );
+    }
+}
+
+return true;
 
     } catch (error) {
         // --------------------------------------------------
