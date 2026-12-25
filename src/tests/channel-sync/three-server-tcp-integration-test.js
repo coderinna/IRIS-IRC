@@ -917,17 +917,36 @@ async function runParentTest() {
 
         pass('TCP connection recovered after ACK timeout');
 
+        const recoverySnapshots = await Promise.all(
+            [...workers.entries()].map(async ([serverId, worker]) => ({
+                serverId,
+                snapshot: await rpc(worker, 'snapshot')
+            }))
+        );
+
+        console.log(
+            '[ACK RECOVERY DEBUG] CHANNEL MEMBERS',
+            JSON.stringify(
+                recoverySnapshots.map(({ serverId, snapshot }) => ({
+                    serverId,
+                    connectedPeers: snapshot.connectedPeers,
+                    members: snapshot.members,
+                    servers: snapshot.servers
+                })),
+                null,
+                2
+            )
+        );
+
         await waitUntil(async () => {
             const snapshots = await Promise.all(
-                [...workers.values()].map(worker =>
-                    rpc(worker, 'snapshot')
-                )
+                [...workers.values()].map(worker => rpc(worker, 'snapshot'))
             );
 
             return snapshots.every(snapshot =>
                 snapshot.members.length === 3
             );
-          }, 'automatic channel state recovery after ACK timeout');
+        }, 'automatic channel state recovery after ACK timeout');
 
         for (const server of SERVERS) {
             const snapshot = await rpc(

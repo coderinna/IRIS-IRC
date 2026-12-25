@@ -375,46 +375,57 @@ module.exports = function handleChannelState(
             }
         }
 
-        // --------------------------------------------------
-        // 8. Commit replacement state
-        // --------------------------------------------------
+       // --------------------------------------------------
+// 8. Commit merged channel state
+// --------------------------------------------------
 
-        // Remove old reverse references first.
-        for (const oldClient of channel.clients) {
-            if (oldClient.channels instanceof Set) {
-                oldClient.channels.delete(channel);
-            }
-        }
+// CHANNEL_STATE is a partial network view.
+// Never delete members that are not present in the
+// incoming snapshot. JOIN/PART/QUIT/KICK handle
+// membership changes explicitly.
 
-        channel.clients.clear();
+for (const client of resolvedMembers) {
+    channel.clients.add(client);
 
-        // Replace channel membership.
-        for (const client of resolvedMembers) {
-            channel.clients.add(client);
+    if (client.channels instanceof Set) {
+        client.channels.add(channel);
+    }
+}
 
-            if (client.channels instanceof Set) {
-                client.channels.add(channel);
-            }
-        }
+// Rebuild server membership from the merged client set.
+// Do not replace it with the sender's potentially
+// incomplete server list.
+channel.servers = new Set(
+    [...channel.clients]
+        .map(client => client.serverId)
+        .filter(Boolean)
+);
 
-        channel.servers = new Set(resolvedServers);
+channel.operators = new Set([
+    ...(channel.operators || []),
+    ...nextOperators
+]);
 
-        channel.operators = nextOperators;
-        channel.voiced = nextVoiced;
+channel.voiced = new Set([
+    ...(channel.voiced || []),
+    ...nextVoiced
+]);
 
-        channel.topic = channelState.topic;
-        channel.ownerServerId =
-            channelState.ownerServerId;
+channel.topic = channelState.topic ?? channel.topic;
 
-        channel.state = nextState;
-        channel.modes = nextModes;
-        channel.key = nextKey;
-        channel.limit = nextLimit;
+channel.ownerServerId =
+    channelState.ownerServerId ||
+    channel.ownerServerId;
 
-        // Update network manager state.
-        networkManager.updateChannelState(
-            channelState.channel
-        );
+channel.state = nextState;
+channel.modes = nextModes;
+channel.key = nextKey;
+channel.limit = nextLimit;
+
+// Update network manager state.
+networkManager.updateChannelState(
+    channelState.channel
+);
 
         // --------------------------------------------------
         // 9. Success

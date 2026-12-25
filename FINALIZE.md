@@ -1,9 +1,6 @@
 # IRIS-IRC – Final Development Roadmap
 
-## 10. Channel State Sync 
-
-### 10.4 Channel Modes 🟡
-
+### 10.4 Channel Modes 
 - 🟡 +m – Moderated channel.
 - 🟡 +n – No external messages.
 - 🟡 +v – Voice.
