@@ -1268,6 +1268,14 @@ async function runParentTest() {
                 'snapshot'
             );
 
+            assert.ok(
+    !after03.members.some(
+        member => member.serverId === 'iris-03'
+    ),
+    'Disconnected iris-03 channel membership must be removed'
+);
+pass('iris-03 channel membership removed after crash');
+
         assert.ok(
             !after03.connectedPeers.includes(
                 'iris-03'
@@ -1324,18 +1332,6 @@ assert.equal(
 
         pass(
             'iris-02 removed iris-03 remote-client registry entries'
-        );
-
-        assert.ok(
-            !after03.members.some(
-                member =>
-                    member.serverId ===
-                    'iris-03'
-            )
-        );
-
-        pass(
-            'iris-02 removed iris-03 clients from channel'
         );
 
         // ----------------------------------------------------
@@ -1460,11 +1456,27 @@ assert.equal(
                 'snapshot'
             );
 
+            assert.ok(
+    !after02_01.members.some(
+        member => member.serverId === 'iris-02'
+    ),
+    'Disconnected iris-02 channel membership must be removed on iris-01'
+);
+pass('iris-01 removed iris-02 channel membership after crash');
+
         const after02_03 =
             await rpc(
                 workers.get('iris-03'),
                 'snapshot'
             );
+
+            assert.ok(
+    !after02_03.members.some(
+        member => member.serverId === 'iris-02'
+    ),
+    'Disconnected iris-02 channel membership must be removed on iris-03'
+);
+pass('iris-03 removed iris-02 channel membership after crash');
 
         // ----------------------------------------------------
         // iris-01 state

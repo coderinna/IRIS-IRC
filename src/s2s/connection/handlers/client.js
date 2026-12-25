@@ -44,31 +44,50 @@ let remoteClient;
 let isNewClient = false;
 
 if (existingRemoteClient) {
+    const existingConnection =
+        existingRemoteClient.connection;
+
+    const existingRouteActive =
+        existingConnection &&
+        existingConnection.state === 'connected' &&
+        existingConnection.socket &&
+        !existingConnection.socket.destroyed;
+
     if (
-        existingRemoteClient.connection !== connection
+        existingConnection !== connection &&
+        existingRouteActive
     ) {
-        throw new Error(
-            `Remote client identity collision: ` +
-            `${client.serverId}:${client.clientId}`
+        // Asiakas on jo saavutettavissa toimivaa reittiä pitkin.
+        // Säilytetään olemassa oleva reitti eikä hylätä
+        // uudelleenyhteyden synkronointia.
+        remoteClient = existingRemoteClient;
+
+        console.log(
+            `[IRIS] CLIENT route preserved ` +
+            `${client.serverId}:${client.clientId} ` +
+            `via=${existingConnection.remote?.serverId}`
+        );
+    } else {
+        // Vanha reitti ei ole enää käytettävissä.
+        // Otetaan uusi yhteys asiakkaan reitiksi.
+        remoteClient =
+            connection.manager.remoteClients.update(
+                client.serverId,
+                client.clientId,
+                {
+                    nick: client.nick,
+                    user: client.user || '',
+                    host: client.host || '',
+                    connection
+                }
+            );
+
+        console.log(
+            `[IRIS] CLIENT route updated ` +
+            `${client.serverId}:${client.clientId} ` +
+            `via=${connection.remote.serverId}`
         );
     }
-
-    remoteClient =
-        connection.manager.remoteClients.update(
-            client.serverId,
-            client.clientId,
-            {
-                nick: client.nick,
-                user: client.user || '',
-                host: client.host || '',
-                connection
-            }
-        );
-
-    console.log(
-        `[IRIS] CLIENT already known ` +
-        `${client.serverId}:${client.clientId}`
-    );
 } else {
     remoteClient =
         connection.manager.remoteClients.register({

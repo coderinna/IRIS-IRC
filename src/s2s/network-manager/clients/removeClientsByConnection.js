@@ -1,20 +1,17 @@
-
 'use strict';
-
-// src/s2s/network-manager/clients/removeClientsByConnection.js
 
 module.exports = function removeClientsByConnection(
     manager,
     connection
 ) {
-    const affectedChannels = new Set();
+    const emptiedChannels = new Set();
 
     for (const [key, client] of manager.clients) {
         if (client.connection !== connection) {
             continue;
         }
 
-        // Poista asiakas kaikista verkkokanavista.
+        // Poista asiakkaan jäsenyydet kaikista kanavista.
         for (const [channelName, channel] of manager.channels) {
             if (!channel.clients.has(client)) {
                 continue;
@@ -25,21 +22,26 @@ module.exports = function removeClientsByConnection(
                 client
             );
 
-            // Kerää vain kanavat, jotka todella tyhjenivät.
-            if (channel.clients.size === 0) {
-                affectedChannels.add(channelName);
+            const updatedChannel =
+                manager.getChannel(channelName);
+
+            if (
+                !updatedChannel ||
+                updatedChannel.clients.size === 0
+            ) {
+                emptiedChannels.add(channelName);
             }
         }
 
-        // Poista asiakas verkkorekisteristä.
         manager.clients.delete(key);
 
         console.log(
-            `[IRIS] Removed disconnected client ` +
+            `[IRIS] Disconnected client route ` +
             `${client.nick || '*'} ` +
-            `(${client.clientId || client.id || 'unknown'})`
+            `(${client.clientId || client.id || 'unknown'}); ` +
+            `channel membership removed`
         );
     }
 
-    return [...affectedChannels];
+    return [...emptiedChannels];
 };

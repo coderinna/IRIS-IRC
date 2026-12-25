@@ -20,8 +20,15 @@
 - 🟡 Remote-operaattorin oikeuksien tarkistus.
 
 ### 10.6 Channel Routing State 
-
-- 🟡 Osittaisten yhteyskatkojen vaikutus kanavareititykseen.	ACK-aikakatkaisun automaattinen palautuminen epäonnistui
+- 🟢 Palvelimen katoamisen jälkeinen reititystilan päivitys.
+- 🟢 Vanhentuneiden kanava- ja jäsenyystietojen käsittely yhteyskatkossa.
+- 🟢 Reititystilan yhdenmukaisuus reconnect-tilanteissa.
+- 🟢 Osittaisten yhteyskatkojen vaikutus kanavareititykseen.
+- 🟢 Monipalvelinverkon reititystilan palautumisen E2E-testaus.
+- 🟢 ACK-timeout tunnistetaan ja yhteys suljetaan.
+- 🟢 TCP-yhteys muodostetaan uudelleen.
+- 🟡 Kanavatilan automaattinen uudelleensynkronointi reconnectissa ei ole vielä osoitettu.
+- 🔴 En merkitse ACK-timeout-palautumista valmiiksi ennen kuin kolmipalvelintesti menee läpi.
 
 ---
 

@@ -283,75 +283,101 @@ syncClients() {
     }
 }
 
+
 syncChannels() {
-    if (!this.manager?.getLocalChannels) {
+    if (
+        !this.manager?.getLocalChannels ||
+        !this.manager?.networkManager
+    ) {
         throw new Error(
-            'Local channel provider is not available'
+            'Network channel provider is not available'
         );
     }
 
-    const channels =
+    const networkManager =
+        this.manager.networkManager;
+
+    const localChannels =
         this.manager.getLocalChannels();
 
     console.log(
         `[IRIS] → CHANNEL STATE SYNC ` +
         `remote=${this.remote.serverId || 'unknown'} ` +
-        `channels=${channels.length}`
+        `channels=${localChannels.length}`
     );
 
-    for (const channel of channels) {
-const members =
-    channel.getMembers().map(client => ({
-        clientId: client.clientId || client.id,
-        nick: client.nick,
-        serverId: client.serverId
-    }));
+    for (const localChannel of localChannels) {
+        const channel =
+            networkManager.getChannel(localChannel.name);
 
-        const servers =
-            [...channel.getServers()];
+        if (!channel) {
+            console.warn(
+                `[IRIS] CHANNEL_STATE skipped: ` +
+                `${localChannel.name} is not in network state`
+            );
+            continue;
+        }
+
+        const members = [...channel.clients].map(client => ({
+            clientId: client.clientId || client.id,
+            nick: client.nick,
+            serverId: client.serverId
+        }));
+
+        const servers = [...channel.servers];
 
         const channelState =
-            channel.getState();
+            localChannel.getState();
+
+        const operators = [
+            ...(channel.operators || [])
+        ].map(client => ({
+            clientId: client.clientId || client.id,
+            serverId: client.serverId
+        }));
+
+        const voiced = [
+            ...(channel.voiced || [])
+        ].map(client => ({
+            clientId: client.clientId || client.id,
+            serverId: client.serverId
+        }));
+
+        for (const member of members) {
+            if (!member.clientId || !member.serverId) {
+                throw new Error(
+                    `Invalid CHANNEL_STATE member identity: ${JSON.stringify(member)}`
+                );
+            }
+        }
 
         const messageId =
             crypto.randomBytes(16);
 
         const sequence =
             this.nextSendSequence();
-for (const member of members) {
-    if (
-        !member.clientId ||
-        !member.serverId
-    ) {
-        throw new Error(
-            `Invalid CHANNEL_STATE member identity: ${JSON.stringify(member)}`
-        );
-    }
-}
-        const frame =
-            encodeChannelState(
-                {
-                    channel: channel.name,
-                    topic: channel.getTopic(),
-                    state: {
-                        ...channelState,
-       operators: [...channel.operators].map(client => ({
-    clientId: client.clientId || client.id,
-    serverId: client.serverId
-})),
-            voiced: [...channel.voiced].map(client => ({
-    clientId: client.clientId || client.id,
-    serverId: client.serverId
-}))
-                    },
-                    ownerServerId:
-                        channel.getOwnerServerId(),
-                    servers,
-                    members
+
+        const frame = encodeChannelState(
+            {
+                channel: localChannel.name,
+                topic: channel.topic ?? localChannel.getTopic(),
+                state: {
+                    ...channelState,
+                    operators,
+                    voiced,
+                    modes: [...(channel.modes || [])],
+                    key: channel.key ?? null,
+                    limit: channel.limit ?? null
                 },
-                messageId,
-                sequence
-            );
+                ownerServerId:
+                    channel.ownerServerId ||
+                    localChannel.getOwnerServerId(),
+                servers,
+                members
+            },
+            messageId,
+            sequence
+        );
 
         this.sendTrackedFrame(
             frame,
@@ -360,15 +386,16 @@ for (const member of members) {
 
         console.log(
             `[IRIS] → CHANNEL_STATE ` +
-            `${channel.name} ` +
+            `${localChannel.name} ` +
             `members=${members.length} ` +
             `servers=${servers.length} ` +
-            `operators=${channel.operators.size} ` +
-            `voiced=${channel.voiced.size} ` +
+            `operators=${operators.length} ` +
+            `voiced=${voiced.length} ` +
             `remote=${this.remote.serverId || 'unknown'}`
         );
     }
 }
+
 
 nextSendSequence() {
     if (

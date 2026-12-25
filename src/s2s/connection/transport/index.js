@@ -38,18 +38,14 @@ function setupSocket(connection) {
         const manager = connection.manager;
         const networkManager = manager.networkManager;
 
-        // Ota asiakkaat talteen ennen niiden poistamista.
-        const disconnectedClients = [
-            ...networkManager.clients.values()
-        ].filter(client => client.connection === connection);
-
-        // Poista asiakkaat paikallisesti ja kerää tyhjentyneet kanavat.
+        // Poista vain katkenneeseen yhteyteen sidotut
+        // asiakkaat ja niiden paikalliset kanavajäsenyydet.
         const emptiedChannels =
             networkManager.removeClientsByConnection(
                 connection
             );
 
-        // Siivoa muut yhteyteen liittyvät rekisterit.
+        // Siivoa yhteyteen liittyvät rekisterit.
         manager.remoteClients.removeByConnection(
             connection
         );
@@ -61,63 +57,6 @@ function setupSocket(connection) {
         manager.removeConnection(
             connection
         );
-
-        // Ilmoita yhteyden kautta poistuneista asiakkaista muille.
-        for (const client of disconnectedClients) {
-            const clientId = client.clientId || client.id;
-            const serverId = client.serverId;
-
-            if (!clientId || !serverId) {
-                console.error(
-                    '[IRIS] Cannot propagate disconnect QUIT: ' +
-                    'missing client or server identity'
-                );
-                continue;
-            }
-
-            const messageId = crypto.randomBytes(16);
-
-            for (const nextConnection of manager.connections) {
-                if (
-                    nextConnection.state !== 'connected' ||
-                    !nextConnection.socket ||
-                    nextConnection.socket.destroyed
-                ) {
-                    continue;
-                }
-
-                try {
-                    const sequence =
-                        nextConnection.nextSendSequence();
-
-                    const frame = encodeQuit(
-                        {
-                            clientId,
-                            reason: 'S2S connection lost',
-                            serverId
-                        },
-                        messageId,
-                        sequence
-                    );
-
-                    nextConnection.sendTrackedFrame(
-                        frame,
-                        messageId
-                    );
-
-                    console.log(
-                        `[IRIS] → Disconnect QUIT ${clientId} ` +
-                        `via ${nextConnection.remote?.serverId}`
-                    );
-
-                } catch (error) {
-                    console.error(
-                        '[IRIS] Disconnect QUIT propagation failed:',
-                        error.message
-                    );
-                }
-            }
-        }
 
         // Omistajapalvelin poistaa tyhjentyneen kanavan.
         for (const channelName of emptiedChannels) {
